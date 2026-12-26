@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Sumo: Booth Night</title>
+<meta name="description" content="A one-button party game for event booths. Hold to charge, let go to dash, and bump the other lanterns into the pond.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='12' ry='11' fill='%23ff6a5e'/%3E%3Cpath d='M11 3h10v4H11zM11 25h10v4H11z' fill='%23c9a35e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Lantern Sumo game screen"></canvas>
+<p id="live" class="sr" aria-live="polite"></p>
+<dialog id="staff" aria-labelledby="staff-title">
+  <form method="dialog">
+    <h1 id="staff-title">Booth settings</h1>
+    <div class="grid">
+      <label>Event name <input name="eventName" maxlength="28"></label>
+      <label>Rounds in a group match <input name="rounds" type="number" min="1" max="5"></label>
+      <label>Solo rush, seconds <input name="rushTime" type="number" min="20" max="90"></label>
+      <label>Bot skill <input name="skill" type="range" min="0" max="1" step="0.05"></label>
+      <label>Volume <input name="volume" type="range" min="0" max="1" step="0.05"></label>
+      <label class="check"><input name="calm" type="checkbox"> Calm screen (no shaking, softer flashes)</label>
+      <label>Name to beat <input name="houseName" maxlength="14"></label>
+      <label>Score to beat <input name="houseScore" type="number" min="0" max="99999"></label>
+    </div>
+    <p class="row">
+      <button type="button" id="use-last">Use the last solo score as the one to beat</button>
+      <button type="button" id="full">Full screen</button>
+      <button type="button" id="csv">Save the board as CSV</button>
+      <button type="button" id="reset">Clear the board</button>
+    </p>
+    <p id="staff-note" role="status"></p>
+    <p class="row end"><button value="save" class="main">Done</button></p>
+  </form>
+</dialog>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
