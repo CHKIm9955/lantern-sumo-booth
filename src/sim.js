@@ -11,6 +11,7 @@ export const POINTS = { ko: 100, survive: 200, gold: 300, splash: -50 };
 const CREDIT_TIME = 2.5;  // a hit still counts as "your" knock-out for this long
 const COMBO_TIME = 4;     // next knock-out within this time raises the multiplier
 const MAX_COMBO = 5;
+const BRAKE_ZONE = 0.3, BRAKE = 9;
 const INTRO = 1.4;
 const ROUND_END = 2.4;
 // Neighbours spin in opposite directions, so all four seats are mirror images and equally good.
@@ -27,12 +28,12 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
   const hero = mode === "rush" ? Math.max(0, humans.indexOf(true)) : -1;
   const s = {
     mode, hero, rounds, rushTime, t: 0, phase: "intro", phaseT: 0, round: 0, R: 1,
-    timeLeft: rushTime, combo: 0, comboT: 0, goldAt: 12, warned: false, done: false, winner: -1, roundWinner: -1,
+    timeLeft: rushTime, combo: 0, comboT: 0, goldAt: 12, bestCombo: 0, warned: false, done: false, winner: -1, roundWinner: -1,
     players: [0, 1, 2, 3].map((i) => ({
       i, human: !!humans[i], x: 0, y: 0, vx: 0, vy: 0, ang: 0, spin: SPINS[i],
       charging: false, charge: 0, cd: 0, alive: false, fallT: -1, respawn: 0, gold: false, safe: 0,
-      hitBy: -1, hitAt: -99, edgeAt: -99, points: 0, kos: 0, splashes: 0, wins: 0, aliveTime: 0,
-      bot: { goal: 0, wait: 0 },
+      hitBy: -1, hitAt: -99, edgeAt: -99, shots: 0, onTarget: 0, points: 0, kos: 0, splashes: 0, wins: 0, aliveTime: 0,
+      bot: { goal: 0, wait: 0, off: 0 },
     })),
   };
   let events = [];
@@ -41,7 +42,7 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
   function place(p, x, y) {
     Object.assign(p, { x, y, vx: 0, vy: 0, charging: false, charge: 0, cd: 0, alive: true, fallT: -1, gold: false, hitBy: -1, hitAt: -99, edgeAt: -99 });
     p.ang = Math.atan2(-y, -x) + (rnd() - 0.5) * 2;
-    p.bot.wait = 0.2 + rnd() * 0.7;
+    p.bot.wait = 0.4 + rnd() * 0.9; p.bot.off = 0;
   }
   function startRound() {
     s.round++; s.R = 1; s.phase = "intro"; s.phaseT = 0; s.warned = false; s.roundWinner = -1;
@@ -64,6 +65,14 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     emit("dash", { i: p.i, x: p.x, y: p.y, ang: p.ang, power });
   }
 
+  /** Pressing the button locks the arrow, so that is the moment aim is judged. Running back to the middle is not a shot. */
+  function countAim(p) {
+    if (!s.players.some((o) => o !== p && o.alive)) return;
+    const hit = targetOf(s.players, p) >= 0, fleeing = Math.hypot(p.x, p.y) > s.R * 0.55 && Math.cos(p.ang) * p.x + Math.sin(p.ang) * p.y < 0;
+    if (hit) p.onTarget++;
+    if (hit || !fleeing) p.shots++;
+  }
+
   function botSkill() { return mode === "rush" ? Math.min(1, skill * 0.6 + (s.t / rushTime) * 0.5) : skill; }
   function think(p, dt) {
     const b = p.bot, k = botSkill();
@@ -76,14 +85,18 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
       let best = -Infinity;
       for (const o of s.players) {
         if (o === p || !o.alive || o.safe > 0) continue;
-        const v = Math.hypot(o.x, o.y) * 1.2 - Math.hypot(o.x - p.x, o.y - p.y) * 0.7 + rnd() * 0.25;
+        const v = Math.hypot(o.x, o.y) * 1.2 - Math.hypot(o.x - p.x, o.y - p.y) * 0.7 + rnd() * 0.25 - (o.human ? 0.6 * (1 - k) : 0); // gentler bots pick on each other first
         if (v > best) { best = v; tx = o.x; ty = o.y; }
       }
       goal = Math.min(1, 0.25 + Math.hypot(tx - p.x, ty - p.y) * 0.42 + rnd() * 0.3);
     }
-    const want = Math.atan2(ty - p.y, tx - p.x);
+    // a bot aims a little off, like a person who presses early or late, and takes a breath between dashes
+    const want = Math.atan2(ty - p.y, tx - p.x) + b.off;
     const diff = Math.atan2(Math.sin(want - p.ang), Math.cos(want - p.ang));
-    if (Math.abs(diff) < 0.3 - 0.2 * k) { p.charging = true; p.charge = 0; b.goal = goal; b.wait = 0.75 - 0.6 * k + rnd() * 0.45; }
+    if (Math.abs(diff) < 0.12) {
+      p.charging = true; p.charge = 0; b.goal = goal * (1 + (rnd() - 0.5) * (1 - k));
+      b.wait = 2.6 - 2.45 * k + rnd() * 0.6; b.off = (rnd() - 0.5) * 1.5 * (1 - k);
+    }
   }
 
   function collide(p, q) {
@@ -115,7 +128,8 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
       const k = s.players[by]; k.kos++;
       if (mode === "rush" && by === hero) {
         s.combo = s.comboT > 0 ? Math.min(MAX_COMBO, s.combo + 1) : 1; s.comboT = COMBO_TIME;
-        points = (p.gold ? POINTS.gold : POINTS.ko) * s.combo;
+        s.bestCombo = Math.max(s.bestCombo, s.combo);
+        points = p.gold ? POINTS.gold : POINTS.ko * s.combo; // gold is worth the same at any combo, so one lucky hit cannot decide the day
       } else points = POINTS.ko;
       k.points += points;
     }
@@ -135,14 +149,21 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
       if (fighting) {
         p.aliveTime += dt;
         if (p.human) {
-          if (held[p.i] && !p.charging && p.cd <= 0) { p.charging = true; p.charge = 0; }
+          if (held[p.i] && !p.charging && p.cd <= 0) { p.charging = true; p.charge = 0; countAim(p); }
           else if (!held[p.i] && p.charging) dash(p);
         } else think(p, dt);
       }
       if (p.charging) p.charge = Math.min(1, p.charge + dt / CHARGE_TIME);
       else p.ang += p.spin * SPIN * dt;
       const drag = Math.exp(-(p.charging ? 4.2 : 1.7) * dt);
-      p.vx *= drag; p.vy *= drag; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= drag; p.vy *= drag;
+      // A lantern that nobody has hit digs its feet in near the rope. Missing a shot leaves you teetering, being bumped is what sends you in.
+      const d = Math.hypot(p.x, p.y);
+      if (d > s.R - BRAKE_ZONE && !fresh(p, CREDIT_TIME)) {
+        const nx = p.x / d, ny = p.y / d, out = p.vx * nx + p.vy * ny;
+        if (out > 0) { const cut = out * (1 - Math.exp(-BRAKE * dt)); p.vx -= nx * cut; p.vy -= ny * cut; }
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
     }
     for (let a = 0; a < live.length; a++) for (let b = a + 1; b < live.length; b++) collide(live[a], live[b]);
     if (!fighting) return;
@@ -206,6 +227,20 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
   }
   return { state: s, step };
 }
+
+/** The seat a lantern's arrow is pointing at right now, or -1: would a straight dash touch someone? */
+export function targetOf(players, p) {
+  let best = -1, near = Infinity;
+  const ax = Math.cos(p.ang), ay = Math.sin(p.ang);
+  for (const o of players) {
+    if (o === p || !o.alive) continue;
+    const dx = o.x - p.x, dy = o.y - p.y, along = dx * ax + dy * ay;
+    if (along > 0 && Math.abs(dx * ay - dy * ax) < LANTERN_R * 2 && along < near) { best = o.i; near = along; }
+  }
+  return best;
+}
+/** Share of dashes that were aimed at someone, 0 to 100. Too few dashes say nothing, so they give null. */
+export const aimOf = (p, atLeast = 5) => (p.shots >= atLeast ? Math.round((100 * p.onTarget) / p.shots) : null);
 
 /** Best first. Ties go to rounds won, then knock-outs, then time spent on the platform, so a match always has a champion. */
 export function ranking(players) {

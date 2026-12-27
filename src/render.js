@@ -1,8 +1,8 @@
 // Draws whatever the flow says is happening. Reads state, never changes it.
 import { SEATS } from "./seats.js";
-import { LANTERN_R, ranking } from "./sim.js";
+import { LANTERN_R, ranking, targetOf } from "./sim.js";
 import { LOBBY_TIME, INITIALS_TIME } from "./flow.js";
-import { topOfDay } from "./board.js";
+import { playsToday, sharpestOfDay, topOfDay } from "./board.js";
 
 const CREAM = "#fff1d2", SAND = "#e9d9bb", DIM = "#b9b0a0", AMBER = "#ffcf7a", TAU = 6.2832;
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
@@ -113,15 +113,16 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     }
     ctx.beginPath(); ctx.arc(ex, ey + r * 0.2, r * (charging ? 0.06 : 0.11), 0.1, Math.PI - 0.1); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  function arrow(p, x, y, r) {
-    const P = SEATS[p.i], ax = Math.cos(p.ang), ay = Math.sin(p.ang), tip = r * 1.8 + (p.charging ? p.charge * 6 : 0);
+  /** `lined` means a dash would touch someone right now: the arrow grows and turns white, which is all the tutorial aiming needs. */
+  function arrow(p, x, y, r, lined = false) {
+    const P = SEATS[p.i], ax = Math.cos(p.ang), ay = Math.sin(p.ang), tip = r * (lined ? 2.15 : 1.8) + (p.charging ? p.charge * 6 : 0), wide = lined ? 0.52 : 0.36;
     if (p.charging) {
       const len = (0.25 + p.charge * 0.95) * S;
       ctx.strokeStyle = `rgba(${P.rgb},0.85)`; ctx.setLineDash([6, 7]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + ax * r * 1.2, y + ay * r * 1.2); ctx.lineTo(x + ax * (r + len), y + ay * (r + len)); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = CREAM; ctx.lineWidth = Math.max(3, r * 0.1); ctx.beginPath(); ctx.arc(x, y, r * 1.32, -Math.PI / 2, -Math.PI / 2 + p.charge * TAU); ctx.stroke();
     }
-    ctx.fillStyle = P.col; ctx.strokeStyle = "rgba(20,12,8,0.6)"; ctx.lineWidth = 1.5; ctx.beginPath();
-    ctx.moveTo(x + ax * tip, y + ay * tip); ctx.lineTo(x + ax * r * 1.22 - ay * r * 0.36, y + ay * r * 1.22 + ax * r * 0.36); ctx.lineTo(x + ax * r * 1.22 + ay * r * 0.36, y + ay * r * 1.22 - ax * r * 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lined ? "#fff" : P.col; ctx.strokeStyle = lined ? P.dark : "rgba(20,12,8,0.6)"; ctx.lineWidth = lined ? 3 : 1.5; ctx.beginPath();
+    ctx.moveTo(x + ax * tip, y + ay * tip); ctx.lineTo(x + ax * r * 1.22 - ay * r * wide, y + ay * r * 1.22 + ax * r * wide); ctx.lineTo(x + ax * r * 1.22 + ay * r * wide, y + ay * r * 1.22 - ax * r * wide); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   function players(sim) {
     const r = LANTERN_R * S;
@@ -129,11 +130,13 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       if (!p.alive) { if (p.fallT >= 0 && p.fallT < 0.7) { const k = p.fallT / 0.7; lantern(p.i, X(p.x), Y(p.y) + k * 8, r * (1 - k * 0.6), { look: p.ang, alpha: 1 - k, flat: 1 - k * 0.5, gold: p.gold }); } continue; }
       const x = X(p.x) + (p.charging ? Math.sin(clock * 90) * p.charge * 1.6 : 0), y = Y(p.y);
       if (p.safe > 0) { ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, TAU); ctx.stroke(); }
-      arrow(p, x, y, r); lantern(p.i, x, y, r, { look: p.ang, charge: p.charge, charging: p.charging, gold: p.gold });
+      arrow(p, x, y, r, p.human && targetOf(sim.players, p) >= 0); lantern(p.i, x, y, r, { look: p.ang, charge: p.charge, charging: p.charging, gold: p.gold });
       const w = (p.human ? 44 : 26) * U, ty = y - r * 1.62;
       box(x - w / 2, ty - 12 * U, w, 24 * U, 7 * U, p.human ? "rgba(255,248,230,0.95)" : "rgba(10,10,20,0.55)");
       mark(SEATS[p.i].shape, x - (p.human ? 10 * U : 0), ty, 6 * U, p.human ? SEATS[p.i].dark : SEATS[p.i].col);
       if (p.human) text(touch ? "YOU" : SEATS[p.i].key, x + 9 * U, ty + U, (touch ? 11 : 16) * U, "#1a1010", { weight: 900 });
+      // someone who has not dashed yet gets the rule next to their own lantern, and only then
+      if (p.human && sim.phase === "fight" && !p.shots && (p.charging || sim.phaseT > 1)) outlined(p.charging ? "LET GO!" : `HOLD ${touch ? "" : SEATS[p.i].key}`.trim(), x, y + r * 2.5, 28 * U, CREAM);
     }
   }
   function effects(fx) {
@@ -198,11 +201,26 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     title(H * 0.2, 108 * U);
     text(f.settings.eventName, W / 2, H * 0.2 + (W < H ? -76 : 118) * U, 24 * U, AMBER, { max: W * 0.6 });
     if (showBoard) boardTable(f, W / 2, H * 0.34, Math.min(W * 0.86, 460 * U), 6);
-    else { outlined("Hold.  Let go.  Bump them in the pond.", W / 2, H * 0.2 + 74 * U, 32 * U, CREAM, 1, W * 0.92); }
+    else { outlined("Bump the others into the pond", W / 2, H * 0.2 + 74 * U, 30 * U, CREAM, 1, W * 0.92); howTo(W / 2, H * 0.575, Math.min(1.15 * U, W / 620)); }
     const pulse = 0.5 + 0.5 * Math.sin(clock * 3.5), y = H * 0.86, w = Math.min(W * 0.92, 620 * U), h = 72 * U;
     box(W / 2 - w / 2, y - h / 2, w, h, h / 2, `rgb(255,${200 + pulse * 25 | 0},${100 + pulse * 50 | 0})`);
     text(touch ? "TOUCH ANY CORNER TO PLAY" : "PRESS ANY PLAYER BUTTON", W / 2, y + U, 32 * U, "#2a1a10", { weight: 900, max: w - 40 * U });
     if (!touch) SEATS.forEach((P, i) => { const x = i % 2 ? W - 62 * U : 62 * U, ky = i > 1 ? H - 62 * U : H * 0.32; keycap(P, x, ky, 34 * U); });
+  }
+  /** One dash in three beats, over and over: wait for the arrow, hold, let go. It stands in for a tutorial. */
+  function howTo(cx, cy, u) {
+    const t = clock % 4.2, wait = t < 1.3, hold = t >= 1.3 && t < 2.3, fly = Math.max(0, t - 2.3), r = 34 * u, y = cy - 14 * u;
+    const charge = hold ? (t - 1.3) / 1 : 0, go = Math.min(1, fly / 0.22), after = Math.min(1, Math.max(0, fly - 0.2) / 0.5);
+    box(cx - 300 * u, cy - 104 * u, 600 * u, 208 * u, 26 * u, "rgba(8,12,24,0.8)", "rgba(255,207,122,0.55)");
+    const sx = cx - 70 * u, tx = cx + 78 * u, x = sx + (tx - sx - r * 2) * (1 - (1 - go) ** 2), p = { i: 0, ang: wait ? -(1.3 - t) * 2.5 : 0, charging: hold, charge };
+    ctx.strokeStyle = "#c9a35e"; ctx.lineWidth = 6 * u; ctx.beginPath(); ctx.moveTo(cx - 130 * u, y + r * 1.35); ctx.lineTo(cx + 135 * u, y + r * 1.35); ctx.stroke();
+    if (after < 1) lantern(1, tx + after * 150 * u, y + after * after * 70 * u, r * (1 - after * 0.4), { look: Math.PI, alpha: 1 - after * after });
+    else outlined("+100", tx + 120 * u, y + 20 * u - Math.min(1, fly - 0.7) * 26 * u, 34 * u, SEATS[0].col);
+    if (!fly) arrow(p, x, y, r, Math.abs(p.ang) < 0.45);
+    lantern(0, x, y, r, { look: p.ang, charge, charging: hold });
+    const bx = cx - 218 * u, down = hold ? 12 * u : 0, by = y + 26 * u;
+    box(bx - 50 * u, by - 6 * u, 100 * u, 34 * u, 12 * u, "#2a3344"); box(bx - 38 * u, by - 26 * u + down, 76 * u, 34 * u, 14 * u, hold ? "#ffe0a0" : "#ff6a5e", "rgba(20,12,8,0.6)", 3);
+    outlined(wait ? "WAIT FOR THE ARROW" : hold ? "HOLD" : "LET GO!", cx, cy + 76 * u, 30 * u, wait ? CREAM : AMBER);
   }
   function keycap(P, x, y, r) { box(x - r, y - r, r * 2, r * 2, r * 0.35, P.col, "rgba(20,12,8,0.6)", 3); text(P.key, x - r * 0.18, y + r * 0.06, r * 1.15, "#1a1010", { weight: 900 }); mark(P.shape, x + r * 0.6, y - r * 0.55, r * 0.2, "#1a1010"); }
   function lobby(f) {
@@ -212,12 +230,13 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       const gx = tall ? 14 * U : 24 * U, w = tall ? W / 2 - gx * 1.5 : 330 * U, h = tall ? H * 0.27 : 262 * U, x = i % 2 ? W - w - gx : gx, y = i > 1 ? H - h - 20 * U : (tall ? 96 : 84) * U;
       const on = f.joined[i], cx = x + w / 2, held = f.held[i], charge = held ? Math.min(1, f.heldFor[i] / 0.85) : 0;
       box(x, y, w, h, 22 * U, on ? `rgba(${P.rgb},0.2)` : "rgba(8,12,24,0.6)", on ? P.col : "rgba(255,255,255,0.18)", on ? 4 : 2);
-      const p = { i, ang: clock * (i === 1 || i === 2 ? -2 : 2), charging: held, charge }, r = 42 * U, ly = y + h * 0.4;
-      if (held) p.ang = i % 2 ? Math.PI : 0;
-      if (on) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 22 * U); ctx.clip(); arrow(p, cx, ly, r); ctx.restore(); }
-      lantern(i, cx, ly, r, { look: p.ang, charge, charging: held, alpha: on ? 1 : 0.45 });
+      // a practice dash: out along the arrow and back, as far as the button was held
+      const q = f.practice[i], out = q.t < 0.5 ? Math.sin(q.t / 0.5 * Math.PI) * (0.4 + q.power) * 62 * U : 0, r = 42 * U;
+      const p = { i, ang: q.ang, charging: held, charge }, lx = cx + Math.cos(q.ang) * out, ly = y + h * 0.42 + Math.sin(q.ang) * out * 0.6;
+      if (on) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 22 * U); ctx.clip(); arrow(p, lx, ly, r); ctx.restore(); }
+      lantern(i, lx, ly, r, { look: p.ang, charge, charging: held, alpha: on ? 1 : 0.45 });
       if (!touch) keycap(P, x + 36 * U, y + 36 * U, 22 * U); else mark(P.shape, x + 30 * U, y + 30 * U, 11 * U, P.col);
-      text(on ? (held ? "let go to dash!" : `${P.name} is in`) : touch ? "touch to join" : `press ${P.key} to join`, cx, y + h - 32 * U, 25 * U, on ? P.col : SAND, { max: w - 20 * U });
+      text(on ? (held ? "let go to dash!" : q.t < 1.4 ? "that is a dash!" : "you are in: hold to practise") : touch ? "touch to join" : `press ${P.key} to join`, cx, y + h - 32 * U, 25 * U, on ? P.col : SAND, { max: w - 20 * U });
     });
     const cy = tall ? H * 0.47 : H * 0.38;
     text("STARTING IN", W / 2, cy - 144 * U, 22 * U, SAND); outlined(String(Math.ceil(left)), W / 2, cy, 150 * U, left < 3 ? AMBER : CREAM);
@@ -226,7 +245,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     const y = tall ? H * 0.585 : H * 0.64, m = tall ? W * 0.9 : W - 740 * U;
     if (n === 1) { text("SOLO: LANTERN RUSH", W / 2, y, 28 * U, AMBER, { max: m }); text(`${f.settings.rushTime} seconds. Beat ${f.settings.houseName}: ${f.settings.houseScore}`, W / 2, y + 36 * U, 20 * U, SAND, { max: m }); text("or grab a friend for a showdown", W / 2, y + 66 * U, 18 * U, DIM, { max: m, weight: 600 }); }
     else { text(`${n} PLAYERS: SHOWDOWN`, W / 2, y, 28 * U, AMBER, { max: m }); text(`${f.settings.rounds} quick rounds. Bots fill the empty seats.`, W / 2, y + 36 * U, 20 * U, SAND, { max: m }); }
-    if (!tall) { text("Try it now: hold your button to charge,", W / 2, H * 0.84, 20 * U, CREAM, { max: m }); text("let go to dash.", W / 2, H * 0.84 + 28 * U, 20 * U, CREAM, { max: m }); }
+    if (!tall) { text("Try your button now:", W / 2, H * 0.84, 20 * U, CREAM, { max: m }); text("hold to charge, let go to dash.", W / 2, H * 0.84 + 28 * U, 20 * U, CREAM, { max: m }); }
   }
   function results(f, fx) {
     const s = f.sim.state, w = s.winner, P = SEATS[w];
@@ -235,10 +254,12 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       text(f.beatHouse ? `YOU BEAT ${f.settings.houseName}!` : f.place ? "YOU MADE THE BOARD!" : "TIME!", W / 2, H * 0.17, 54 * U, f.beatHouse || f.place ? AMBER : CREAM, { weight: 900, max: W * 0.92 });
       lantern(w, W / 2, H * 0.37 + Math.sin(clock * 3) * 6 * U, 70 * U, { look: Math.PI / 2 + Math.sin(clock * 2) * 0.4, charge: 0.6 });
       const shown = Math.round(f.lastScore * Math.min(1, f.t / 1.1)); outlined(String(shown), W / 2, H * 0.6, 128 * U, P.col);
-      text(`${s.players[w].kos} bumped in${f.place ? `  ·  number ${f.place} today` : ""}`, W / 2, H * 0.73, 26 * U, SAND, { max: W * 0.92 });
+      const facts = [f.name && `You are ${f.name}`, f.place && `number ${f.place} today`].filter(Boolean).join("  ·  ");
+      text(facts || "Hold, let go, bump them in!", W / 2, H * 0.725, 30 * U, CREAM, { max: W * 0.92 });
+      text([`${s.players[w].kos} bumped in`, f.lastAim !== null && `aim ${f.lastAim}%`, s.bestCombo > 1 && `best combo x${s.bestCombo}`].filter(Boolean).join("  ·  "), W / 2, H * 0.785, 24 * U, SAND, { max: W * 0.92 });
       const short = f.settings.houseScore - f.lastScore;
-      if (short >= 0 && f.settings.houseScore) text(`${short + 1} more to beat ${f.settings.houseName}`, W / 2, H * 0.79, 22 * U, DIM, { max: W * 0.92 });
-      if (f.t > 2.5) text(f.place ? "press your button to add your initials" : "press your button to go again", W / 2, H * 0.9, 24 * U, CREAM, { alpha: 0.7 + 0.3 * Math.sin(clock * 4), max: W * 0.92 });
+      if (short >= 0 && f.settings.houseScore) text(`${short + 1} more to beat ${f.settings.houseName}`, W / 2, H * 0.835, 21 * U, DIM, { max: W * 0.92 });
+      if (f.t > 2.5) text(f.place && !f.name ? "press your button to add your initials" : "press your button to go again", W / 2, H * 0.9, 24 * U, CREAM, { alpha: 0.7 + 0.3 * Math.sin(clock * 4), max: W * 0.92 });
       return;
     }
     text(f.settings.eventName.toUpperCase(), W / 2, H * 0.12, 24 * U, AMBER, { max: W * 0.8 }); text("CHAMPION OF THE NIGHT", W / 2, H * 0.19, 50 * U, CREAM, { weight: 900, max: W * 0.92 });
@@ -270,6 +291,26 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     text(`${f.settings.houseName} is waiting at ${f.settings.houseScore}`, W / 2, H * 0.92, 24 * U, SAND, { max: W * 0.92 });
   }
 
+  function scoreboard(f) {
+    const now = Date.now(), tall = W < H, best = sharpestOfDay(f.board, now), n = playsToday(f.board, now), list = topOfDay(f.board, now, tall ? 8 : 10);
+    shade(0.35); stringLights(); outlined("LANTERN SUMO", W / 2, H * 0.12, 54 * U, CREAM, 1, W * 0.92); text(f.settings.eventName, W / 2, H * 0.185, 24 * U, AMBER, { max: W * 0.8 });
+    const w = tall ? W * 0.9 : W * 0.58, x = tall ? W * 0.05 : W * 0.04, top = H * 0.235, rows = tall ? 8 : 10, rh = (tall ? H * 0.5 : H * 0.72) / rows;
+    for (let k = 0; k < rows; k++) {
+      const e = list[k], y = top + k * rh, fresh = e && now - e.time < 20000, col = fresh ? "#2a1a10" : e ? CREAM : "rgba(255,255,255,0.28)", mid = y + rh * 0.46;
+      box(x, y, w, rh * 0.88, 10 * U, fresh ? AMBER : k === 0 && e ? "rgba(255,207,122,0.22)" : k % 2 ? "rgba(8,12,24,0.6)" : "rgba(20,30,48,0.7)");
+      text(String(k + 1), x + 34 * U, mid, rh * 0.5, fresh ? col : k ? DIM : AMBER, { weight: 900 });
+      text(e ? e.name : "waiting for you", x + 70 * U, mid, rh * 0.48, col, { align: "left", weight: 900, max: w * (tall ? 0.52 : 0.62) }); text(e ? String(e.score) : "", x + w - 20 * U, mid, rh * 0.54, col, { align: "right", weight: 900 });
+    }
+    const cards = [
+      f.playing ? ["PLAYING NOW", String(f.playing.points), `${Math.ceil(f.playing.timeLeft)} seconds left`, SEATS[f.playing.seat].col] : ["SCORE TO BEAT", String(f.settings.houseScore), f.settings.houseName, AMBER],
+      ["SHARPEST AIM", best ? `${best.aim}%` : "- -", best ? best.name : "dashes that found a target", SEATS[1].col], ["SOLO GAMES TODAY", String(n), n ? "press a button to add yours" : "be the first", SEATS[3].col]];
+    cards.forEach(([head, big, small, col], k) => {
+      const cw = tall ? W * 0.29 : W * 0.31, cx = tall ? W * 0.05 + k * W * 0.305 : W * 0.65, ch = tall ? H * 0.17 : H * 0.225, cy = tall ? H * 0.78 : top + k * H * 0.2435;
+      box(cx, cy, cw, ch, 18 * U, "rgba(8,12,24,0.75)", col, 3); text(head, cx + cw / 2, cy + ch * 0.17, 20 * U, col, { max: cw - 24 * U });
+      text(big, cx + cw / 2, cy + ch * 0.52, 66 * U, CREAM, { weight: 900, max: cw - 30 * U }); text(small, cx + cw / 2, cy + ch * 0.85, 19 * U, SAND, { max: cw - 24 * U });
+    });
+  }
+
   addEventListener("resize", () => { if (!fixed) resize(); }); resize();
   return {
     draw(f, fx, now) {
@@ -281,6 +322,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       else if (f.screen === "match") { platform(f.sim.state.R); players(f.sim.state); stringLights(); if (f.sim.state.mode === "rush") hudRush(f); else hudShowdown(f.sim.state); effects(fx); caption(fx); }
       else if (f.screen === "results") results(f, fx);
       else if (f.screen === "initials") initials(f);
+      else if (f.screen === "scoreboard") scoreboard(f);
       else board(f);
       ctx.restore();
     },

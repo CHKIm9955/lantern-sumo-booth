@@ -4,7 +4,9 @@ A one-button party game for event booths. Hold your button to charge, let go to 
 
 - **One button per person.** Works with a keyboard, arcade buttons, gamepads or a touch screen.
 - **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats.
-- **A score to beat.** Staff can put a guest's or a pro's score on screen, and everyone tries to pass it. Good scores go on today's board, with initials entered on the same single button.
+- **A score to beat.** Staff can put a guest's or a pro's score on screen, and everyone tries to pass it. Every solo player gets a lantern name such as BRAVE KOI, so scores reach today's board with no typing.
+- **Shows how you aimed.** Pressing at the moment the spinning arrow meets a target is a timing skill. The result screen gives the share of dashes that were on target. It measures timing in this game, not aim in a shooter.
+- **A board for a second monitor.** Press F2, choose "Open the board on a second screen", and drag the window over. It shows today's top ten, the sharpest aim and the score of whoever is playing. It needs no network.
 - **Runs itself.** Every screen moves on without help, a held-down button cannot freeze it, and it goes back to the demo when people walk away.
 
 ## Run it
@@ -28,16 +30,18 @@ There is nothing to install: the game has no dependencies. You need Python 3 for
 
 Seats differ by shape, corner and key as well as colour.
 
-**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. Save the board as CSV or clear it.
+**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Closing the panel ends the current game and starts the demo.
 
 ## Scoring
 
 | | Solo rush | Group match |
 |---|---|---|
 | Bump someone in | 100, times your combo (up to x5) | 100 |
-| Golden lantern | 300, times your combo | |
+| Golden lantern | 300 at any combo | |
 | Last one standing | | 200 |
 | Falling in yourself | minus 50, combo lost | |
+
+A shot that misses rarely costs you a fall: a lantern nobody has hit brakes near the rope. Being bumped is what sends you in.
 
 If you hit a lantern and it knocks another one in, the points are yours. Ties go to rounds won, then knock-outs, then time spent on the platform.
 
@@ -46,13 +50,29 @@ If you hit a lantern and it knocks another one in, the points are yours. Ties go
 | File | Job |
 |---|---|
 | `src/sim.js` | Physics, bots, rounds and points. No screen, no clock: the same seed always plays the same match. |
-| `src/flow.js` | The booth loop, from demo to lobby, match, results, initials and board. |
-| `src/board.js`, `src/settings.js` | Today's board and staff settings, kept in the browser. |
+| `src/flow.js` | The booth loop, from demo to lobby, match, results and board. |
+| `src/board.js`, `src/names.js`, `src/settings.js` | Today's board, lantern names and staff settings, kept in the browser. |
+| `src/scoreboard.js` | The second screen. |
 | `src/render.js`, `src/fx.js`, `src/audio.js`, `src/input.js`, `src/staff.js` | What you see, hear and press. |
 
 The tests play hundreds of whole matches. One of them checks that no seat wins more than its share. It exists because an early version let the bottom two seats win almost twice as often.
 
-Scores and initials stay in the browser on the booth computer. The game sends nothing anywhere.
+Another came from playing it like a beginner. With simulated beginners, 86 to 99 percent of their falls were their own missed dashes, with nobody near them. After the brake at the rope it was about 5 percent, and a test now keeps it low.
+
+### A long day, sped up
+
+`tools/soak.mjs` opens the real page and lets random visitors play, lean on buttons and walk away. On 27 December 2026 it ran 8 hours of booth time at high speed in Chrome:
+
+| | |
+|---|---|
+| Matches | 436 (296 solo, 140 group) |
+| Errors, or screens that got stuck | 0 |
+| Matches that began with anything left over from the last one | 0 |
+| Memory after hour 1 and hour 8 | 5.7 MB and 6.3 MB |
+
+This is a simulation. The game has not been left running for 8 real hours yet, or been tried at a real event.
+
+Scores and names stay in the browser on the booth computer. The game sends nothing anywhere.
 
 ## Credits and licence
 

@@ -18,7 +18,7 @@ export function createFx() {
     else if (type === "bump") { spray(8 + e.force * 14, e.x, e.y, "255,230,160", 0.5 + e.force, 0.45); fx.shake = Math.max(fx.shake, 3 + e.force * 8); }
     else if (type === "splash") {
       spray(20, e.x, e.y, "170,220,255", 0.9, 0.6); fx.ripples.push({ x: e.x, y: e.y, t: 0 }); fx.ghosts.push({ i: e.i, x: e.x, y: e.y, t: 0 }); fx.shake = Math.max(fx.shake, 7);
-      if (e.by >= 0 && e.points && e.type === "splash") fx.floats.push({ x: e.x, y: e.y, t: 0, text: `+${e.points}`, sub: e.combo > 1 ? `x${e.combo} combo` : "", col: SEATS[e.by].col });
+      if (e.by >= 0 && e.points && e.type === "splash") fx.floats.push({ x: e.x, y: e.y, t: 0, text: `+${e.points}`, sub: e.gold ? "golden lantern" : e.combo > 1 ? `x${e.combo} combo` : "", col: SEATS[e.by].col });
     }
   };
   fx.update = (dt) => {

@@ -21,17 +21,19 @@
       <label>Bot skill <input name="skill" type="range" min="0" max="1" step="0.05"></label>
       <label>Volume <input name="volume" type="range" min="0" max="1" step="0.05"></label>
       <label class="check"><input name="calm" type="checkbox"> Calm screen (no shaking, softer flashes)</label>
+      <label class="check"><input name="initials" type="checkbox"> Let players type initials (slower) instead of giving them a name</label>
       <label>Name to beat <input name="houseName" maxlength="14"></label>
       <label>Score to beat <input name="houseScore" type="number" min="0" max="99999"></label>
     </div>
     <p class="row">
       <button type="button" id="use-last">Use the last solo score as the one to beat</button>
+      <button type="button" id="second">Open the board on a second screen</button>
       <button type="button" id="full">Full screen</button>
       <button type="button" id="csv">Save the board as CSV</button>
       <button type="button" id="reset">Clear the board</button>
     </p>
     <p id="staff-note" role="status"></p>
-    <p class="row end"><button value="save" class="main">Done</button></p>
+    <p class="row end"><span>Closing this panel ends the current game and starts the demo.</span> <button value="save" class="main">Done</button></p>
   </form>
 </dialog>
 <script type="module" src="src/main.js"></script>

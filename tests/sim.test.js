@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSim, ranking, STEP } from "../src/sim.js";
+import { createSim, ranking, targetOf, aimOf, STEP } from "../src/sim.js";
 
 function play(sim, control = () => [], limit = 400) {
   const log = [];
@@ -48,6 +48,23 @@ test("score adds up from the events the player saw", () => {
   for (const e of log) if (e.type === "splash") { if (e.by === 0) points += e.points; if (e.i === 0) points = Math.max(0, points - 50); }
   assert.equal(sim.state.players[0].points, points);
   assert.equal(log.at(-1).points, points);
+});
+
+test("missing a shot leaves you on the platform: nearly every fall is a bump", () => {
+  let falls = 0, alone = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    // someone who dashes hard at anything the arrow meets, every time
+    const sim = createSim({ mode: "rush", humans: [true, false, false, false], seed });
+    for (const e of play(sim, (s) => { const p = s.players[0]; return [p.charging ? p.charge < 0.6 : targetOf(s.players, p) >= 0]; })) if (e.type === "splash" && e.i === 0) { falls++; if (e.by < 0) alone++; }
+  }
+  assert.ok(falls > 60, `${falls} falls`); assert.ok(alone / falls < 0.15, `${alone} of ${falls} falls had nobody to blame`);
+});
+
+test("aim counts dashes that were pointed at someone", () => {
+  const p = { i: 0, x: 0, y: 0, ang: 0, alive: true }, at = (i, x, y) => ({ i, x, y, alive: true });
+  assert.equal(targetOf([p, at(1, 0.5, 0.2)], p), 1); assert.equal(targetOf([p, at(1, 0.5, 0.3)], p), -1); assert.equal(targetOf([p, at(1, -0.5, 0)], p), -1);
+  assert.equal(targetOf([p, at(1, 0.8, 0), at(2, 0.4, 0)], p), 2);
+  assert.equal(aimOf({ shots: 4, onTarget: 4 }), null); assert.equal(aimOf({ shots: 8, onTarget: 6 }), 75);
 });
 
 test("ties are broken by rounds won, knock-outs, then time survived", () => {
