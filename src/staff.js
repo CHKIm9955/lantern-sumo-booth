@@ -1,6 +1,7 @@
 // The staff panel: F2, or hold the top middle of the touch screen for three seconds.
 import { cleanSettings, saveSettings } from "./settings.js";
 import { saveBoard, toCsv } from "./board.js";
+import { reportHtml, summarizeDay } from "./report.js";
 import { checkStorage, createCheck } from "./check.js";
 import { SEATS } from "./seats.js";
 
@@ -56,6 +57,11 @@ export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
   byId("csv").onclick = () => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([toCsv(f.board)], { type: "text/csv" })); a.download = "lantern-board.csv"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000); note.textContent = `${f.board.length} scores saved.`;
+  };
+  byId("report").onclick = () => {
+    const report = summarizeDay(f.board, Date.now(), f.settings.houseScore);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([reportHtml(report)], { type: "text/html" })); a.download = `lantern-report-${report.date}.html`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000); note.textContent = `Saved today's report (${report.soloGames} solo game${report.soloGames === 1 ? "" : "s"}).`;
   };
   byId("reset").onclick = () => {
     if (!armed) { armed = true; byId("reset").textContent = `Really clear ${f.board.length} scores?`; return; }

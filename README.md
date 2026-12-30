@@ -30,7 +30,7 @@ There is nothing to install: the game has no dependencies. You need Python 3 for
 
 Seats differ by shape, corner and key as well as colour.
 
-**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Use “Check the booth” to test the buttons, sound, second screen and score saving. Closing the panel ends the current game and starts the demo.
+**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Save today's report as HTML before clearing the board. Use “Check the booth” to test the buttons, sound, second screen and score saving. Closing the panel ends the current game and starts the demo.
 
 ## Scoring
 
@@ -54,6 +54,7 @@ If you hit a lantern and it knocks another one in, the points are yours. Ties go
 | `src/board.js`, `src/names.js`, `src/settings.js` | Today's board, lantern names and staff settings, kept in the browser. |
 | `src/scoreboard.js` | The second screen. |
 | `src/check.js` | Rules for the staff booth check and its storage test. |
+| `src/report.js` | Builds the report of saved solo games; save it before clearing the board. |
 | `src/render.js`, `src/fx.js`, `src/audio.js`, `src/input.js`, `src/staff.js` | What you see, hear and press. |
 
 The tests play hundreds of whole matches. One of them checks that no seat wins more than its share. It exists because an early version let the bottom two seats win almost twice as often.

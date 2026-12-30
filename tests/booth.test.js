@@ -135,6 +135,37 @@ test("staff are told when clearing the board cannot be saved", () => {
   } finally { globalThis.document = previous; }
 });
 
+test("staff can save today's report as a local HTML file", async () => {
+  const { elements, note } = createStaffPage();
+  const previousDocument = globalThis.document, previousCreate = URL.createObjectURL, previousRevoke = URL.revokeObjectURL, previousTimeout = globalThis.setTimeout;
+  const today = Date.now(), board = addEntry([], { name: "PRIVATE", score: 900, aim: 88, time: today });
+  let blob, download, revoked;
+  globalThis.document = {
+    getElementById: (id) => elements[id],
+    createElement: () => ({ click() { download = this; } }),
+  };
+  URL.createObjectURL = (value) => { blob = value; return "blob:report"; };
+  URL.revokeObjectURL = (value) => { revoked = value; };
+  globalThis.setTimeout = (fn) => { fn(); return 1; };
+  try {
+    const flow = { state: { settings: { ...DEFAULTS }, board }, releaseAll() {}, home() {} };
+    const open = attachStaffPanel({ flow, storage: { setItem() {} }, audio: { volume() {} }, link: { open: () => true }, onClose() {} });
+    open(); elements.report.onclick();
+    assert.equal(download.href, "blob:report");
+    assert.match(download.download, /^lantern-report-\d{4}-\d{2}-\d{2}\.html$/);
+    assert.equal(revoked, "blob:report");
+    assert.match(note.textContent, /1 solo game/);
+    const html = await blob.text();
+    assert.match(html, /Best score: 900/);
+    assert.match(html, /Sharpest aim: 88%/);
+    assert.doesNotMatch(html, /PRIVATE/);
+  } finally {
+    globalThis.document = previousDocument;
+    URL.createObjectURL = previousCreate; URL.revokeObjectURL = previousRevoke;
+    globalThis.setTimeout = previousTimeout;
+  }
+});
+
 test("the staff check marks working buttons, sound, screen and saved scores", () => {
   const { elements, box, checkPanel } = createStaffPage();
   const previous = globalThis.document, writes = [];
