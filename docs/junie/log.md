@@ -4,7 +4,7 @@ What JetBrains Junie did in this repo, task by task. The tasks are in [tasks.md]
 
 - Tool: Junie CLI 26.12.2 (build 4327.12) on Windows, run without its chat screen, one new session per task.
 - Model: Junie Lite, the free one. Every session file reports `junie-lite/gpt-6-luna` and a cost of 0.
-- Each `session-<n>.json` is Junie's own output. Only the folder path of the computer was replaced, with `<repo>`.
+- Each `session-*.json` is Junie's own output. Only the folder path of the computer was replaced, with `<repo>`. A letter after the number means a later round in the same session.
 - Claude started the sessions, read every diff, ran the tests again and wrote this log. Fixes made by Claude are in commits of their own.
 
 ## Task 1: review (30 December 2026)
@@ -18,10 +18,40 @@ What JetBrains Junie did in this repo, task by task. The tasks are in [tasks.md]
 1. When four people join quickly, someone still holding the button they joined with started charging a dash the moment the match began. `startMatch` in `src/flow.js` now forgets held buttons.
 2. When the browser cannot save, "Clear the board" still said "The board is empty", and the old scores could come back after a reload. `src/staff.js` now says so.
 
-Junie wrote a test for each one first, saw both fail, then fixed the code. Its first try at test 1 passed on the old code because only one person had joined. Junie noticed and changed the test to four people.
+Junie wrote the tests before the fixes. Its first version of test 1 passed on the old code, so Junie changed the test until it caught the bug.
 
 **Check:** Claude ran both new tests against the old source. Both fail there and pass with the fix.
 
 **Kept:** everything. **Corrected:** nothing. **Thrown away:** nothing.
 
 **Worth knowing:** someone who is holding the button at the exact moment the match starts now has to let go and press again.
+
+## Task 2: booth check (30 December 2026)
+
+**Prompt:** task 2 from tasks.md, word for word, with the same last two sentences as task 1.
+
+**Tests:** 24 before, 28 after round 1, 34 after round 2, 35 after round 3. All passed each time, including round 1, which had a serious bug. Reading the diff and using the real page found what the tests did not.
+
+**Round 1.** Junie added the button, the list and `src/check.js`. Sent back with nine points. The main ones:
+
+- Q, P, Z and M could no longer be typed anywhere in the staff panel, so an event name such as "QUIZ PRIZE" was impossible.
+- The sound was ticked with the volume at 0, and the scores were ticked in a browser that saves nothing.
+- Each check loaded the second screen again, even if it was already open.
+- After all four buttons were pressed, the hint still asked for them when something else had failed.
+
+**Round 2.** Junie fixed all of these except one style point, a missing newline at the end of four files. Trying the page in a browser then showed four more problems, which went back:
+
+- A button nobody had pressed yet was marked as failed.
+- The list was below the edge of the panel.
+- The check opened the second screen by itself, and a new window takes the keyboard away from the game.
+- The list did not follow along when staff fixed something.
+
+**Round 3.** Junie fixed those four. It said openly that it could not add the missing newlines.
+
+**Fixed by Claude, in a separate commit:** a second screen that is already open is ticked at once, the hint for unsaved scores says what to do, and the four newlines.
+
+**Check:** Claude used the finished check in a real browser at 1280 x 720, with a stand-in for the second window. Typing works, all seven rows tick, and closing the window takes its tick away. It has not been tried with real arcade buttons or a real second monitor.
+
+**Thrown away:** opening the second screen from the check.
+
+**Worth knowing:** on a booth that only has a touch screen, the four button rows cannot be ticked, because the panel covers the corners players tap.
