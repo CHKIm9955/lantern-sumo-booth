@@ -241,8 +241,9 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     const showBoard = Math.floor(f.t / 9) % 2 === 1 && topOfDay(f.board, Date.now()).length > 0;
     platform(f.sim.state.R); windScraps(f.sim.state.wind, clock, fx.calm); players(f.sim.state, fx.calm); effects(fx); shade(showBoard ? 0.62 : 0.42); stringLights();
     title(H * 0.2, 108 * U);
-    text(f.settings.eventName, W / 2, H * 0.2 + (W < H ? -76 : 118) * U, 24 * U, AMBER, { max: W * 0.6 });
-    if (showBoard) boardTable(f, W / 2, H * 0.34, Math.min(W * 0.86, 460 * U), 6);
+    // on a wide screen the event name takes the tagline's place while the board is up, so it never sits on the board's heading
+    text(f.settings.eventName, W / 2, H * 0.2 + (W < H ? -76 : showBoard ? 74 : 118) * U, 24 * U, AMBER, { max: W * 0.6 });
+    if (showBoard) boardTable(f, W / 2, Math.max(H * 0.34, H * 0.2 + (W < H ? 0 : 112) * U), Math.min(W * 0.86, 460 * U), 6);
     else { outlined("Bump the others into the pond", W / 2, H * 0.2 + 74 * U, 30 * U, CREAM, 1, W * 0.92); howTo(W / 2, H * 0.575, Math.min(1.15 * U, W / 620)); }
     const pulse = 0.5 + 0.5 * Math.sin(clock * 3.5), y = H * 0.86, w = Math.min(W * 0.92, 620 * U), h = 72 * U;
     box(W / 2 - w / 2, y - h / 2, w, h, h / 2, `rgb(255,${200 + pulse * 25 | 0},${100 + pulse * 50 | 0})`);
@@ -304,7 +305,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       if (f.t > 2.5) text(f.place && !f.name ? "press your button to add your initials" : "press your button to go again", W / 2, H * 0.9, 24 * U, CREAM, { alpha: 0.7 + 0.3 * Math.sin(clock * 4), max: W * 0.92 });
       return;
     }
-    text(f.settings.eventName.toUpperCase(), W / 2, H * 0.12, 24 * U, AMBER, { max: W * 0.8 }); text("CHAMPION OF THE NIGHT", W / 2, H * 0.19, 50 * U, CREAM, { weight: 900, max: W * 0.92 });
+    text(f.settings.eventName.toUpperCase(), W / 2, H * 0.19 + 44 * U, 24 * U, AMBER, { max: W * 0.8 }); text("CHAMPION OF THE NIGHT", W / 2, H * 0.19, 50 * U, CREAM, { weight: 900, max: W * 0.92 });
     const list = ranking(s.players), heights = [150, 104, 70, 44], order = [1, 0, 2, 3], pw = Math.min(W / 4.4, 190 * U), x0 = W / 2 - pw * 1.5, base = H * 0.86;
     order.forEach((place, col) => {
       const p = list[place], Q = SEATS[p.i], x = x0 + col * pw, up = heights[place] * U * Math.min(1, Math.max(0, f.t - (3 - place) * 0.3) / 0.35), r = (place ? 34 : 54) * U;
