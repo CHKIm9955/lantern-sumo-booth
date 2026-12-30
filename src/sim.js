@@ -14,20 +14,40 @@ const MAX_COMBO = 5;
 const BRAKE_ZONE = 0.3, BRAKE = 9;
 const INTRO = 1.4;
 const ROUND_END = 2.4;
+const WIND_PUSH = 0.2, WIND_TURN = Math.PI * 2 / 5;
+const TWISTS = [
+  { type: "wind", name: "WIND", description: "It pushes you around" },
+  { type: "smallRing", name: "SMALL RING", description: "Less room to stand" },
+  { type: "heavyHit", name: "HEAVY HIT", description: "Bumps throw you further" },
+];
 // Neighbours spin in opposite directions, so all four seats are mirror images and equally good.
 const SPINS = [1, -1, -1, 1];
 const SPOTS = [[-0.46, -0.46], [0.46, -0.46], [-0.46, 0.46], [0.46, 0.46]];
+
+function matchTwists(mode, rounds, seed, enabled) {
+  const schedule = Array(rounds).fill(null);
+  if (mode !== "showdown" || !enabled) return schedule;
+  const rnd = createRng((seed >>> 0) ^ 0x74a3b2c1);
+  let previous = null;
+  for (let round = 1; round < rounds; round++) {
+    const choices = TWISTS.filter((twist) => twist.type !== previous), picked = choices[Math.floor(rnd() * choices.length)];
+    schedule[round] = { ...picked, angle: picked.type === "wind" ? rnd() * Math.PI * 2 : 0 };
+    previous = picked.type;
+  }
+  return schedule;
+}
 
 /**
  * @param {object} o
  * @param {"showdown"|"rush"} o.mode showdown: 2-4 people, a fixed number of rounds. rush: one person against the clock.
  * @param {boolean[]} o.humans which of the four seats has a person
  */
-export function createSim({ mode = "showdown", humans = [false, false, false, false], seed = 1, rounds = 3, rushTime = 45, skill = 0.5 } = {}) {
+export function createSim({ mode = "showdown", humans = [false, false, false, false], seed = 1, rounds = 3, rushTime = 45, skill = 0.5, twists = true } = {}) {
   const rnd = createRng(seed);
+  const schedule = matchTwists(mode, rounds, seed, twists);
   const hero = mode === "rush" ? Math.max(0, humans.indexOf(true)) : -1;
   const s = {
-    mode, hero, rounds, rushTime, t: 0, phase: "intro", phaseT: 0, round: 0, R: 1,
+    mode, hero, rounds, rushTime, t: 0, phase: "intro", phaseT: 0, round: 0, R: 1, roundStartR: 1, twist: null,
     timeLeft: rushTime, combo: 0, comboT: 0, goldAt: 12, bestCombo: 0, warned: false, done: false, winner: -1, roundWinner: -1,
     players: [0, 1, 2, 3].map((i) => ({
       i, human: !!humans[i], x: 0, y: 0, vx: 0, vy: 0, ang: 0, spin: SPINS[i],
@@ -45,9 +65,9 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     p.bot.wait = 0.4 + rnd() * 0.9; p.bot.off = 0;
   }
   function startRound() {
-    s.round++; s.R = 1; s.phase = "intro"; s.phaseT = 0; s.warned = false; s.roundWinner = -1;
-    s.players.forEach((p, k) => place(p, ...SPOTS[k]));
-    emit("round", { round: s.round, final: s.round === s.rounds });
+    s.round++; s.twist = schedule[s.round - 1]; s.R = s.twist?.type === "smallRing" ? 0.82 : 1; s.roundStartR = s.R; s.phase = "intro"; s.phaseT = 0; s.warned = false; s.roundWinner = -1;
+    s.players.forEach((p, k) => place(p, SPOTS[k][0] * s.roundStartR, SPOTS[k][1] * s.roundStartR));
+    emit("round", { round: s.round, final: s.round === s.rounds, twist: s.twist ? { name: s.twist.name, description: s.twist.description } : null });
   }
   function startRush() {
     s.round = 1; s.players.forEach((p, k) => {
@@ -108,7 +128,7 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     if (vn >= 0) return;
     // a lantern that is planted (charging) is heavier, and a golden one is heavier still
     const mp = (p.charging ? 1.8 : 1) * (p.gold ? 1.5 : 1), mq = (q.charging ? 1.8 : 1) * (q.gold ? 1.5 : 1);
-    const j = -1.92 * vn / (1 / mp + 1 / mq);
+    const j = -1.92 * vn * (s.twist?.type === "heavyHit" ? 1.35 : 1) / (1 / mp + 1 / mq);
     p.vx -= j * nx / mp; p.vy -= j * ny / mp; q.vx += j * nx / mq; q.vy += j * ny / mq;
     // who gets the credit: the other lantern, or whoever sent that lantern flying a moment ago
     const creditP = fresh(q, 1.2) && q.hitBy !== p.i ? q.hitBy : q.i;
@@ -148,6 +168,16 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
       if (p.safe > 0) p.safe -= dt;
       if (fighting) {
         p.aliveTime += dt;
+        if (s.twist?.type === "wind") {
+          const angle = s.twist.angle + s.phaseT * WIND_TURN;
+          let wx = Math.cos(angle) * WIND_PUSH, wy = Math.sin(angle) * WIND_PUSH;
+          const d = Math.hypot(p.x, p.y);
+          if (d > s.R - BRAKE_ZONE && !fresh(p, CREDIT_TIME)) {
+            const nx = p.x / d, ny = p.y / d, out = wx * nx + wy * ny;
+            if (out > 0) { wx -= nx * out; wy -= ny * out; }
+          }
+          p.vx += wx * dt; p.vy += wy * dt;
+        }
         if (p.human) {
           if (held[p.i] && !p.charging && p.cd <= 0) { p.charging = true; p.charge = 0; countAim(p); }
           else if (!held[p.i] && p.charging) dash(p);
@@ -198,7 +228,7 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
 
   function showdownStep() {
     if (s.phaseT > 6) {
-      s.R = Math.min(s.R, Math.max(0.1, 1 - (s.phaseT - 6) * 0.045));
+      s.R = Math.min(s.R, Math.max(0.1, s.roundStartR - (s.phaseT - 6) * 0.045));
       if (!s.warned) { s.warned = true; emit("shrink"); }
     }
     const alive = s.players.filter((p) => p.alive);

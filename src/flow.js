@@ -25,7 +25,7 @@ export function createFlow({ settings, board = [], seed = 1, now = () => Date.no
   let carry = 0;
   const names = createRng(seed + 77);
   const emit = (type, data = {}) => onEvent({ type, ...data });
-  const newSim = (o) => createSim({ seed: n++, rounds: f.settings.rounds, rushTime: f.settings.rushTime, skill: f.settings.skill, ...o });
+  const newSim = (o) => createSim({ seed: n++, rounds: f.settings.rounds, rushTime: f.settings.rushTime, skill: f.settings.skill, twists: f.settings.twists, ...o });
 
   function go(screen) { f.screen = screen; f.t = 0; emit("screen", { screen }); }
   function attract() { f.joined.fill(false); f.sim = newSim({ humans: [] }); f.newEntry = null; go("attract"); }

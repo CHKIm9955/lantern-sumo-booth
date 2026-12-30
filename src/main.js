@@ -45,7 +45,11 @@ function startGame() {
       case "lock": audio.tone(1040, 0.14, 0.2); break;
       case "round":
         if (e.rush) fx.say("LANTERN RUSH", { dur: 1.1 });
-        else { say(e.final && f.settings.rounds > 1 ? "final" : `round${Math.min(3, e.round)}`, true); fx.say(e.final && f.settings.rounds > 1 ? "FINAL ROUND" : `ROUND ${e.round}`, { dur: 1.1 }); }
+        else {
+          const title = e.final && f.settings.rounds > 1 ? "FINAL ROUND" : `ROUND ${e.round}`;
+          say(e.final && f.settings.rounds > 1 ? "final" : `round${Math.min(3, e.round)}`, true);
+          fx.say(title, { dur: 1.4, sub: e.twist?.name || "", detail: e.twist?.description || "" });
+        }
         break;
       case "fight": sfx("gong", 0.8); say("fight", true); fx.say("LIGHT 'EM UP!", { dur: 0.8 }); break;
       case "dash": sfx("dash", 0.25 + 0.14 * e.power, 0.9 + Math.random() * 0.2); break;

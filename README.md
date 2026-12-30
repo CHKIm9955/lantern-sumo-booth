@@ -3,7 +3,7 @@
 A one-button party game for event booths. Hold your button to charge, let go to dash, and bump the other paper lanterns into the pond.
 
 - **One button per person.** Works with a keyboard, arcade buttons, gamepads or a touch screen.
-- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats.
+- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats. Later rounds can have a twist.
 - **A score to beat.** Staff can put a guest's or a pro's score on screen, and everyone tries to pass it. Every solo player gets a lantern name such as BRAVE KOI, so scores reach today's board with no typing.
 - **Shows how you aimed.** Pressing at the moment the spinning arrow meets a target is a timing skill. The result screen gives the share of dashes that were on target. It measures timing in this game, not aim in a shooter.
 - **A board for a second monitor.** Press F2, choose "Open the board on a second screen", and drag the window over. It shows today's top ten, the sharpest aim and the score of whoever is playing. It needs no network.
@@ -30,7 +30,7 @@ There is nothing to install: the game has no dependencies. You need Python 3 for
 
 Seats differ by shape, corner and key as well as colour.
 
-**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Save today's report as HTML before clearing the board. Use “Check the booth” to test the buttons, sound, second screen and score saving; on a touch screen, touch the four corners beside the panel instead of pressing buttons. Closing the panel ends the current game and starts the demo.
+**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, twists in group matches, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Save today's report as HTML before clearing the board. Use “Check the booth” to test the buttons, sound, second screen and score saving; on a touch screen, touch the four corners beside the panel instead of pressing buttons. Closing the panel ends the current game and starts the demo.
 
 ## Scoring
 

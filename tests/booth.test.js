@@ -120,6 +120,20 @@ test("rude initials are swapped, and broken storage is survived", () => {
 test("staff settings are kept inside safe limits", () => {
   const v = cleanSettings({ rounds: 99, rushTime: "3", houseScore: "abc", eventName: "  ", volume: -1 });
   assert.equal(v.rounds, 5); assert.equal(v.rushTime, 20); assert.equal(v.houseScore, DEFAULTS.houseScore); assert.equal(v.eventName, DEFAULTS.eventName); assert.equal(v.volume, 0);
+  assert.equal(v.twists, true); assert.equal(cleanSettings({ twists: false }).twists, false);
+});
+
+test("staff can switch match twists off", () => {
+  const { fields, box, elements } = createStaffPage(), previous = globalThis.document, values = new Map();
+  globalThis.document = { getElementById: (id) => elements[id] };
+  try {
+    const flow = { state: { settings: { ...DEFAULTS }, board: [] }, releaseAll() {}, home() {} };
+    const storage = { setItem(key, value) { values.set(key, value); } };
+    const open = attachStaffPanel({ flow, storage, audio: { volume() {} }, link: { open: () => true }, onClose() {} });
+    open(); assert.equal(fields.twists.checked, true); fields.twists.checked = false; box.close();
+    assert.equal(flow.state.settings.twists, false);
+    assert.equal(JSON.parse(values.get("lantern-booth.settings.v1")).twists, false);
+  } finally { globalThis.document = previous; }
 });
 
 test("staff are told when clearing the board cannot be saved", () => {

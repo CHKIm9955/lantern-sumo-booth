@@ -7,7 +7,7 @@ export function createFx() {
   const spray = (n, x, y, rgb, speed, life, extra = {}) => {
     for (let k = 0; k < (fx.calm ? n / 2 : n); k++) { const a = r() * 6.283, v = speed * (0.3 + r()); fx.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: life * (0.6 + r() * 0.6), rgb, ...extra }); }
   };
-  fx.say = (text, { dur = 1.4, col = "#fff3d6", small = false } = {}) => { fx.caption = { text, t: 0, dur, col, small }; };
+  fx.say = (text, { dur = 1.4, col = "#fff3d6", small = false, sub = "", detail = "" } = {}) => { fx.caption = { text, sub, detail, t: 0, dur, col, small }; };
   fx.clear = () => { fx.sparks = []; fx.ripples = []; fx.ghosts = []; fx.floats = []; fx.caption = null; fx.shake = 0; };
   fx.fireworks = (i, n = 1) => {
     for (let k = 0; k < n; k++) { const x = (r() - 0.5) * 2.6, y = -0.75 - r() * 0.45; for (let m = 0; m < 40; m++) { const a = (m / 40) * 6.283, v = 0.6 + r() * 0.5; fx.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 1 + r() * 0.5, rgb: SEATS[i].rgb, g: 0.35 }); } }

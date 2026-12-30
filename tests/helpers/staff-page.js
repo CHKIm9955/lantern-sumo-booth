@@ -1,8 +1,8 @@
 import { DEFAULTS } from "../../src/settings.js";
 
 export function createStaffPage() {
-  const fields = Object.fromEntries(["eventName", "rounds", "rushTime", "skill", "volume", "calm", "houseName", "houseScore", "initials"].map((n) => [n, {
-    type: n === "calm" || n === "initials" ? "checkbox" : "text",
+  const fields = Object.fromEntries(["eventName", "rounds", "rushTime", "skill", "volume", "calm", "twists", "houseName", "houseScore", "initials"].map((n) => [n, {
+    type: n === "calm" || n === "twists" || n === "initials" ? "checkbox" : "text",
     value: n === "volume" ? String(DEFAULTS.volume) : "",
     checked: false,
   }]));

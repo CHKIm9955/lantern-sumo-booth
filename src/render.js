@@ -151,8 +151,10 @@ export function createRenderer(canvas, { fixed = null } = {}) {
   }
   function caption(fx) {
     const c = fx.caption; if (!c) return;
-    const a = Math.min(1, c.t / 0.1, (c.dur + 0.35 - c.t) / 0.35), pop = 1 + Math.max(0, 0.2 - c.t) * 1.4;
-    outlined(c.text, W / 2, H * (c.small ? 0.3 : 0.5), (c.small ? 46 : 84) * U * pop, c.col, Math.max(0, a), W * 0.92);
+    const a = Math.min(1, c.t / 0.1, (c.dur + 0.35 - c.t) / 0.35), pop = 1 + Math.max(0, 0.2 - c.t) * 1.4, twist = c.sub && c.detail;
+    outlined(c.text, W / 2, H * (c.small ? 0.3 : twist ? 0.32 : c.sub ? 0.43 : 0.5), (c.small ? 46 : twist ? 56 : c.sub ? 64 : 84) * U * pop, c.col, Math.max(0, a), W * 0.92);
+    if (c.sub) outlined(c.sub, W / 2, H * (twist ? 0.45 : 0.56), (twist ? 52 : 27) * U, SAND, Math.max(0, a), W * 0.92);
+    if (c.detail) outlined(c.detail, W / 2, H * 0.57, 25 * U, SAND, Math.max(0, a), W * 0.92);
   }
 
   function hudShowdown(sim) {

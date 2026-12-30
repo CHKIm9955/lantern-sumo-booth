@@ -7,7 +7,7 @@ import { SEATS } from "./seats.js";
 
 export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
   const f = flow.state, box = document.getElementById("staff"), form = box.querySelector("form"), note = document.getElementById("staff-note");
-  const field = (n) => form.elements[n], names = ["eventName", "rounds", "rushTime", "skill", "volume", "calm", "houseName", "houseScore", "initials"];
+  const field = (n) => form.elements[n], names = ["eventName", "rounds", "rushTime", "skill", "volume", "calm", "twists", "houseName", "houseScore", "initials"];
   const byId = (id) => document.getElementById(id);
   const checkPanel = byId("check-result"), checkHint = byId("check-hint");
   const checkRows = SEATS.map((_, i) => byId(`check-button-${i}`));
