@@ -167,8 +167,10 @@ test("the staff check marks working buttons, sound, screen and saved scores", ()
     assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
     assert.equal(elements["check-button-0"].textContent, "✓ Red button (Q): pressed");
     assert.equal(elements["check-hint"].textContent, 'Use "Open the board on a second screen".');
+    opens = 1; elements["check-booth"].onclick();
+    assert.equal(elements["check-second"].textContent, "✓ Second screen: open", "a board that is already open is ticked at once"); assert.equal(opens, 1);
     assert.equal(writes.filter(([key]) => key === "lantern-booth.board.v1").length, 1);
-    assert.equal([...writes.filter(([key]) => key.startsWith("lantern-booth.check."))].length, 1);
+    assert.equal([...writes.filter(([key]) => key.startsWith("lantern-booth.check."))].length, 2);
   } finally {
     box.close?.(); globalThis.document = previous;
     if (oldInterval === undefined) delete globalThis.setInterval; else globalThis.setInterval = oldInterval;
@@ -190,7 +192,7 @@ test("the staff check warns when volume is off and storage forgets scores", () =
     assert.equal(elements["check-sound"].textContent, "✕ Sound: turn volume up");
     assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
     assert.equal(elements["check-scores"].textContent, "✕ Scores: not saved");
-    assert.equal(elements["check-hint"].textContent, 'Turn the volume up. Use "Open the board on a second screen". Check score saving.');
+    assert.equal(elements["check-hint"].textContent, 'Turn the volume up. Use "Open the board on a second screen". Scores are not being saved. Use "Save the board as CSV" before you close this page.');
     fields.volume.value = "0.5"; fields.volume.oninput(); fields.volume.oninput();
     assert.equal(tones, 1);
     assert.equal(elements["check-sound"].textContent, "✓ Sound: played");

@@ -18,7 +18,7 @@ export function createCheck() {
     const needs = [];
     if (checks.sound !== true) needs.push("Turn the volume up.");
     if (checks.second !== true) needs.push('Use "Open the board on a second screen".');
-    if (checks.scores !== true) needs.push("Check score saving.");
+    if (checks.scores !== true) needs.push('Scores are not being saved. Use "Save the board as CSV" before you close this page.');
     return needs.join(" ");
   };
   return {

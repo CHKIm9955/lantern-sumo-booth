@@ -33,11 +33,11 @@ test("the booth check names what still needs attention", () => {
   assert.equal(check.hint(), "Press the missing buttons.");
   [0, 1, 2, 3].forEach((i) => check.pressButton(i));
   check.markSound(false); check.markSecond(false); check.markScores(false);
-  assert.equal(check.hint(), 'Turn the volume up. Use "Open the board on a second screen". Check score saving.');
+  assert.equal(check.hint(), 'Turn the volume up. Use "Open the board on a second screen". Scores are not being saved. Use "Save the board as CSV" before you close this page.');
   check.markSound(true);
-  assert.equal(check.hint(), 'Use "Open the board on a second screen". Check score saving.');
+  assert.equal(check.hint(), 'Use "Open the board on a second screen". Scores are not being saved. Use "Save the board as CSV" before you close this page.');
   check.markSecond(true);
-  assert.equal(check.hint(), "Check score saving.");
+  assert.equal(check.hint(), 'Scores are not being saved. Use "Save the board as CSV" before you close this page.');
 });
 
 test("an untried second screen can return to waiting", () => {

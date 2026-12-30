@@ -38,7 +38,7 @@ export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
     check = createCheck(); checkPanel.hidden = false;
     soundTested = +field("volume").value > 0;
     check.markSound(soundTested ? playCheckSound() : false);
-    check.markSecond(null); check.markScores(checkStorage(storage));
+    check.markSecond(link.isOpen() || null); check.markScores(checkStorage(storage));
     renderCheck();
     checkPanel.scrollIntoView({ block: "nearest" });
     secondWatch = setInterval(() => {
