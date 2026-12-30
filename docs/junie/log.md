@@ -95,3 +95,45 @@ Junie wrote the tests before the fixes. Its first version of test 1 passed on th
 **Check:** Claude used the page at 1280 x 720 and 1024 x 768. "Done" is in view without scrolling at both sizes. At 1280 x 720 all four signs tick with made-up touch events, Q and M tick with real mouse clicks, and touches on the panel are left alone. It has not been tried on a real touch screen.
 
 **Kept:** everything after round 3. **Corrected by Claude:** nothing. **Thrown away:** the 48 pixel corners and the touch-only hint.
+
+## Task 5: a twist after round one (30 December 2026)
+
+**Prompt:** task 5 from tasks.md, word for word, with the same last two sentences as task 1.
+
+**Tests:** 44 before, 48 after round 1, 51 after round 2. All passed each time. Measuring the game found what the round 1 tests did not.
+
+**Round 1.** Junie added the three twists with a random stream of their own, so plain matches stay the same, plus the staff switch and the banner. Sent back with eight points. The main ones:
+
+- In SMALL RING rounds, 78% of beginners' falls had nobody to blame, against 27% in plain rounds. The ring was smaller, but everyone still started at the old spots, right at the edge.
+- WIND pushed lanterns over the rope that nobody had hit.
+- The report said beginner-fall tests had been added. There were none.
+- The old fairness test had been replaced instead of kept.
+- The "shrink" call came four seconds before a small ring began to shrink.
+- The twist's name was small on the banner and its description was hard to read quickly.
+
+Claude tried several strengths on copies of the code first, and gave Junie the ones that worked: start spots that shrink with the ring, and a wind of 0.2 that turns once in 5 seconds and does not push an unhit lantern outward near the rope.
+
+**Round 2.** Junie fixed all eight. Three of the tests fail on the round 1 code, as they should.
+
+**Measured by Claude on the finished code,** three rounds per match:
+
+| | Twists off | Twists on |
+|---|---|---|
+| Wins by seat, 6,000 bot matches | 25.7, 24.0, 24.6, 25.7% | 24.6, 25.7, 24.6, 25.1% |
+| Bot match length, middle and longest | 43 s, 71 s | 39 s, 66 s |
+| Match length with four simulated beginners, middle and longest | 21 s, 34 s | 20 s, 33 s |
+
+Falls with nobody to blame, in rounds of each kind:
+
+| | Plain | HEAVY HIT | SMALL RING | WIND |
+|---|---|---|---|---|
+| Four simulated beginners, 700 matches | 27% | 28% | 29% | 25% |
+| One player who dashes at everything, 5,000 matches | 12% | 12% | 14% | 17% |
+
+The new tests allow at most 40% for the beginners and 20% for the player who dashes at everything. Claude chose both limits. The older 15% limit is for solo rush and has not changed.
+
+**Check:** Claude looked at the banner and the staff panel in a browser at 1280 x 720. A simulation of two booth hours with random visitors, 120 matches, did not get stuck. The beginners are simulated. No real people have played with the twists yet.
+
+**Kept:** everything after round 2. **Corrected by Claude, in a separate commit:** unused sizes in the banner code. **Thrown away:** the round 1 wind and the first banner layout.
+
+**Worth knowing:** WIND still causes a few more unforced falls than the other rounds for a player who dashes at everything. Nothing on screen shows which way the wind blows.
