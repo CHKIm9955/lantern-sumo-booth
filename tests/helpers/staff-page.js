@@ -1,0 +1,19 @@
+import { DEFAULTS } from "../../src/settings.js";
+
+export function createStaffPage() {
+  const fields = Object.fromEntries(["eventName", "rounds", "rushTime", "skill", "volume", "calm", "houseName", "houseScore", "initials"].map((n) => [n, {
+    type: n === "calm" || n === "initials" ? "checkbox" : "text",
+    value: n === "volume" ? String(DEFAULTS.volume) : "",
+    checked: false,
+  }]));
+  const form = { elements: fields }, note = { textContent: "" }, reset = { textContent: "" };
+  const box = { open: false, querySelector: () => form, addEventListener: (event, fn) => { if (event === "close") box.close = fn; }, showModal() { box.open = true; } };
+  const checkPanel = { hidden: true, scrolls: 0, scrollIntoView() { this.scrolls++; } };
+  const elements = {
+    staff: box, "staff-note": note, reset, "use-last": {}, full: {}, second: {}, csv: {}, "check-booth": {},
+    "check-result": checkPanel, "check-hint": { textContent: "" },
+    "check-button-0": {}, "check-button-1": {}, "check-button-2": {}, "check-button-3": {},
+    "check-sound": {}, "check-second": {}, "check-scores": {},
+  };
+  return { fields, form, note, reset, box, elements, checkPanel };
+}

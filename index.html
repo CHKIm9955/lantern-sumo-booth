@@ -28,10 +28,23 @@
     <p class="row">
       <button type="button" id="use-last">Use the last solo score as the one to beat</button>
       <button type="button" id="second">Open the board on a second screen</button>
+      <button type="button" id="check-booth">Check the booth</button>
       <button type="button" id="full">Full screen</button>
       <button type="button" id="csv">Save the board as CSV</button>
       <button type="button" id="reset">Clear the board</button>
     </p>
+    <section id="check-result" hidden aria-label="Booth check">
+      <p id="check-hint"></p>
+      <ul aria-live="polite">
+        <li id="check-button-0">○ Red button (Q): press it</li>
+        <li id="check-button-1">○ Blue button (P): press it</li>
+        <li id="check-button-2">○ Gold button (Z): press it</li>
+        <li id="check-button-3">○ Green button (M): press it</li>
+        <li id="check-sound">○ Sound: not checked</li>
+        <li id="check-second">○ Second screen: not checked</li>
+        <li id="check-scores">○ Scores: not checked</li>
+      </ul>
+    </section>
     <p id="staff-note" role="status"></p>
     <p class="row end"><span>Closing this panel ends the current game and starts the demo.</span> <button value="save" class="main">Done</button></p>
   </form>

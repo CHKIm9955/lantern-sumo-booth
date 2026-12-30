@@ -6,6 +6,7 @@ import { DEFAULTS, cleanSettings, loadSettings } from "../src/settings.js";
 import { addEntry, cleanInitials, loadBoard, placeFor, playsToday, saveBoard, sharpestOfDay, toCsv, topOfDay } from "../src/board.js";
 import { lanternName, NAME_COUNT } from "../src/names.js";
 import { createRng } from "../src/rng.js";
+import { createStaffPage } from "./helpers/staff-page.js";
 
 const DAY = new Date(2027, 0, 12, 14).getTime();
 const make = (o = {}) => { const log = []; const flow = createFlow({ settings: { ...DEFAULTS }, now: () => DAY, onEvent: (e) => log.push(e), ...o }); return { flow, log, s: flow.state }; };
@@ -122,10 +123,7 @@ test("staff settings are kept inside safe limits", () => {
 });
 
 test("staff are told when clearing the board cannot be saved", () => {
-  const fields = Object.fromEntries(["eventName", "rounds", "rushTime", "skill", "volume", "calm", "houseName", "houseScore", "initials"].map((n) => [n, { type: n === "calm" || n === "initials" ? "checkbox" : "text", value: "", checked: false }]));
-  const form = { elements: fields }, note = { textContent: "" }, reset = { textContent: "" };
-  const box = { open: false, querySelector: () => form, addEventListener: (event, fn) => { if (event === "close") box.close = fn; }, showModal() { box.open = true; } };
-  const elements = { staff: box, "staff-note": note, reset, "use-last": {}, full: {}, second: {}, csv: {} };
+  const { fields, note, reset, elements } = createStaffPage();
   const previous = globalThis.document;
   globalThis.document = { getElementById: (id) => elements[id] };
   try {
@@ -135,4 +133,72 @@ test("staff are told when clearing the board cannot be saved", () => {
     assert.deepEqual(flow.state.board, []);
     assert.match(note.textContent, /not saving/i);
   } finally { globalThis.document = previous; }
+});
+
+test("the staff check marks working buttons, sound, screen and saved scores", () => {
+  const { elements, box, checkPanel } = createStaffPage();
+  const previous = globalThis.document, writes = [];
+  const oldInterval = globalThis.setInterval, oldClearInterval = globalThis.clearInterval;
+  const values = new Map(); let opens = 0;
+  let watch;
+  globalThis.setInterval = (fn) => { watch = fn; return 1; };
+  globalThis.clearInterval = () => {};
+  globalThis.document = { getElementById: (id) => elements[id] };
+  try {
+    const flow = { state: { settings: { ...DEFAULTS }, board: [{ name: "OLD", score: 10, time: DAY }] }, releaseAll() {}, home() {} };
+    const storage = { setItem(key, value) { writes.push([key, value]); values.set(key, value); }, getItem: (key) => values.get(key) ?? null, removeItem: (key) => values.delete(key) };
+    const link = { isOpen: () => opens > 0, open() { opens++; return true; } };
+    const open = attachStaffPanel({ flow, storage, audio: { volume() {}, wake() {}, tone: () => true }, link, onClose() {} });
+    open(); elements["check-booth"].onclick();
+    assert.equal(opens, 0);
+    assert.equal(checkPanel.scrolls, 1);
+    assert.equal(elements["check-button-0"].textContent, "○ Red button (Q): press it");
+    assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
+    [2, 0, 3, 1].forEach((i) => open.checkPress(i));
+    assert.equal(elements["check-hint"].textContent, 'Use "Open the board on a second screen".');
+    assert.deepEqual([0, 1, 2, 3].map((i) => elements[`check-button-${i}`].textContent), ["✓ Red button (Q): pressed", "✓ Blue button (P): pressed", "✓ Gold button (Z): pressed", "✓ Green button (M): pressed"]);
+    assert.equal(elements["check-sound"].textContent, "✓ Sound: played");
+    assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
+    assert.equal(elements["check-scores"].textContent, "✓ Scores: saved");
+    elements.second.onclick();
+    assert.equal(opens, 1);
+    assert.equal(elements["check-hint"].textContent, "Booth ready.");
+    opens = 0; watch();
+    assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
+    assert.equal(elements["check-button-0"].textContent, "✓ Red button (Q): pressed");
+    assert.equal(elements["check-hint"].textContent, 'Use "Open the board on a second screen".');
+    assert.equal(writes.filter(([key]) => key === "lantern-booth.board.v1").length, 1);
+    assert.equal([...writes.filter(([key]) => key.startsWith("lantern-booth.check."))].length, 1);
+  } finally {
+    box.close?.(); globalThis.document = previous;
+    if (oldInterval === undefined) delete globalThis.setInterval; else globalThis.setInterval = oldInterval;
+    if (oldClearInterval === undefined) delete globalThis.clearInterval; else globalThis.clearInterval = oldClearInterval;
+  }
+});
+
+test("the staff check warns when volume is off and storage forgets scores", () => {
+  const { fields, elements, box } = createStaffPage();
+  const previous = globalThis.document, oldInterval = globalThis.setInterval, oldClearInterval = globalThis.clearInterval; let tones = 0;
+  globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
+  globalThis.document = { getElementById: (id) => elements[id] };
+  try {
+    const flow = { state: { settings: { ...DEFAULTS }, board: [] }, releaseAll() {}, home() {} };
+    const open = attachStaffPanel({ flow, storage: { setItem() {}, getItem() { return null; }, removeItem() {} }, audio: { volume() {}, wake() {}, tone() { tones++; return true; } }, link: { isOpen: () => false, open() { return false; } }, onClose() {} });
+    open(); fields.volume.value = "0"; elements["check-booth"].onclick();
+    [0, 1, 2, 3].forEach((i) => open.checkPress(i));
+    assert.equal(tones, 0);
+    assert.equal(elements["check-sound"].textContent, "✕ Sound: turn volume up");
+    assert.equal(elements["check-second"].textContent, "○ Second screen: not checked");
+    assert.equal(elements["check-scores"].textContent, "✕ Scores: not saved");
+    assert.equal(elements["check-hint"].textContent, 'Turn the volume up. Use "Open the board on a second screen". Check score saving.');
+    fields.volume.value = "0.5"; fields.volume.oninput(); fields.volume.oninput();
+    assert.equal(tones, 1);
+    assert.equal(elements["check-sound"].textContent, "✓ Sound: played");
+    elements.second.onclick();
+    assert.equal(elements["check-second"].textContent, "✕ Second screen: not open");
+  } finally {
+    box.close?.(); globalThis.document = previous;
+    if (oldInterval === undefined) delete globalThis.setInterval; else globalThis.setInterval = oldInterval;
+    if (oldClearInterval === undefined) delete globalThis.clearInterval; else globalThis.clearInterval = oldClearInterval;
+  }
 });

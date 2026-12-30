@@ -11,8 +11,10 @@ const TAG = "lantern-sumo";
 /** Called by the game window. Returns false when the browser blocked the new window. */
 export function createBoardLink() {
   let win = null, wait = 0;
+  const isOpen = () => !!win && !win.closed;
   return {
-    open() { win = window.open(`${location.href.split(/[?#]/)[0]}?board`, BOARD_WINDOW, "popup,width=1280,height=720"); return !!win; },
+    isOpen,
+    open() { if (isOpen()) return true; win = window.open(`${location.href.split(/[?#]/)[0]}?board`, BOARD_WINDOW, "popup,width=1280,height=720"); return !!win; },
     /** Sends the whole picture four times a second, so a board window that was closed and reopened is right again at once. */
     update(dt, f) {
       if (!win || win.closed || (wait -= dt) > 0) return;

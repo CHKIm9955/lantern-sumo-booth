@@ -1,12 +1,18 @@
 // Keyboard, touch, arcade buttons and gamepads all end up as press(seat) and release(seat).
 import { SEATS } from "./seats.js";
 
-export function attachInput(canvas, { press, release, releaseAll, wake, staff }) {
+export function attachInput(canvas, { press, release, releaseAll, wake, staff, checkPress }) {
   const seatOf = (e) => SEATS.findIndex((s) => s.code === e.code);
   const open = () => document.querySelector("dialog[open]");
   addEventListener("keydown", (e) => {
     if (e.code === "F2") { e.preventDefault(); staff(); return; }
-    if (open() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (open()) {
+      const i = seatOf(e), active = document.activeElement;
+      const typing = active?.tagName === "TEXTAREA" || active?.isContentEditable || active?.tagName === "INPUT" && ["text", "number"].includes(active.type);
+      if (i >= 0 && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && checkPress?.(i)) e.preventDefault();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const i = seatOf(e);
     if (i < 0) return;
     e.preventDefault();
@@ -45,7 +51,7 @@ export function attachInput(canvas, { press, release, releaseAll, wake, staff })
       const pad = pads[i], now = !!pad && pad.connected && pad.buttons.slice(0, 8).some((b) => b.pressed);
       if (now === down[i]) continue;
       down[i] = now;
-      if (now) { if (!open()) press(i); } else release(i);
+      if (now) { if (open()) checkPress?.(i); else press(i); } else release(i);
     }
   };
 }

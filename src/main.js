@@ -74,7 +74,7 @@ function startGame() {
 
   const view = createRenderer(canvas, { fixed }), link = createBoardLink();
   const staff = attachStaffPanel({ flow, storage, audio, link, onClose: () => { fx.calm = f.settings.calm; } });
-  const poll = attachInput(canvas, { press: flow.press, release: flow.release, releaseAll: flow.releaseAll, wake: audio.wake, staff });
+  const poll = attachInput(canvas, { press: flow.press, release: flow.release, releaseAll: flow.releaseAll, wake: audio.wake, staff, checkPress: staff.checkPress });
   fx.calm = f.settings.calm || matchMedia("(prefers-reduced-motion: reduce)").matches;
   audio.volume(f.settings.volume);
 

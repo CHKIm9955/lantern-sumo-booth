@@ -45,9 +45,10 @@ export function createAudio(assets = globalThis.ASSETS || {}) {
     volume(v) { volume = v; if (ac) master.gain.setTargetAtTime(v, ac.currentTime, 0.05); },
     sfx(name, v = 1, rate = 1) { if (ac) play(name, effects, v, rate); },
     tone(freq, length = 0.07, v = 0.12) {
-      if (!ac) return;
+      if (!ac) return false;
       const o = ac.createOscillator(), g = gain(v, effects); o.frequency.value = freq; o.type = "triangle"; o.connect(g);
       g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + length); o.start(); o.stop(ac.currentTime + length);
+      return true;
     },
     /** One line at a time. `important` lines interrupt the queue, the others are dropped while someone is speaking. */
     say(name, important = false) {
