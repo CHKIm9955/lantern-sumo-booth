@@ -54,7 +54,7 @@ Junie wrote the tests before the fixes. Its first version of test 1 passed on th
 
 **Thrown away:** opening the second screen from the check.
 
-**Worth knowing:** on a booth that only has a touch screen, the four button rows cannot be ticked, because the panel covers the corners players tap.
+**Worth knowing:** on a booth that only has a touch screen, the four button rows cannot be ticked, because the panel covers the corners players tap. Task 4 solved this.
 
 ## Task 3: end-of-day report (30 December 2026)
 
@@ -75,4 +75,23 @@ Junie wrote the tests before the fixes. Its first version of test 1 passed on th
 
 **Kept:** everything after round 2. **Corrected by Claude:** nothing. **Thrown away:** the "plays" wording.
 
-**Worth knowing:** with the new buttons, the staff panel is taller than a 1280 x 720 screen, so "Done" can need a short scroll.
+**Worth knowing:** with the new buttons, the staff panel is taller than a 1280 x 720 screen, so "Done" can need a short scroll. Task 4 solved this.
+
+## Task 4: touch booths and small screens (30 December 2026)
+
+**Prompt:** task 4 from tasks.md, word for word, with the same last two sentences as task 1.
+
+**Tests:** 40 before, 42 after round 1, 43 after round 2, 44 after round 3. All passed each time.
+
+**Round 1.** Junie kept the row with "Done" at the bottom edge of the panel, so it is always in view. It also let corner touches count during the check, but only within 48 pixels of the very corner. In a browser, pressing the red Q sign beside the panel did nothing. Nothing told the staff about touching corners either. Both went back.
+
+**Round 2.** Every touch beside the panel now counted for its quarter of the screen, with one function shared by the game and the check. Two new problems went back:
+
+- The hint now told everyone to touch the screen, also staff with real buttons.
+- The check only took touches, while the game takes mouse input too. Some touch screens report themselves as a mouse.
+
+**Round 3.** Junie fixed both.
+
+**Check:** Claude used the page at 1280 x 720 and 1024 x 768. "Done" is in view without scrolling at both sizes. At 1280 x 720 all four signs tick with made-up touch events, Q and M tick with real mouse clicks, and touches on the panel are left alone. It has not been tried on a real touch screen.
+
+**Kept:** everything after round 3. **Corrected by Claude:** nothing. **Thrown away:** the 48 pixel corners and the touch-only hint.
