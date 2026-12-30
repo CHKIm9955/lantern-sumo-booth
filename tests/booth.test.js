@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFlow } from "../src/flow.js";
+import { attachStaffPanel } from "../src/staff.js";
 import { DEFAULTS, cleanSettings, loadSettings } from "../src/settings.js";
 import { addEntry, cleanInitials, loadBoard, placeFor, playsToday, saveBoard, sharpestOfDay, toCsv, topOfDay } from "../src/board.js";
 import { lanternName, NAME_COUNT } from "../src/names.js";
@@ -65,6 +66,14 @@ test("the button can be tried in the lobby, and the try does not follow anyone i
   assert.equal(s.sim.state.players[1].shots, 0); assert.equal(s.held[1], false);
 });
 
+test("a button held to join does not turn into a match shot", () => {
+  const { flow, s } = make();
+  flow.press(0); [1, 2, 3].forEach((i) => { flow.press(i); flow.release(i); });
+  until(flow, "match", 12);
+  run(flow, 2.5);
+  assert.equal(s.sim.state.players[0].shots, 0);
+});
+
 test("from the first press to the demo, a whole solo turn stays under 75 seconds", () => {
   const { flow, s } = make(); let t = 0;
   flow.press(0); flow.release(0);
@@ -110,4 +119,20 @@ test("rude initials are swapped, and broken storage is survived", () => {
 test("staff settings are kept inside safe limits", () => {
   const v = cleanSettings({ rounds: 99, rushTime: "3", houseScore: "abc", eventName: "  ", volume: -1 });
   assert.equal(v.rounds, 5); assert.equal(v.rushTime, 20); assert.equal(v.houseScore, DEFAULTS.houseScore); assert.equal(v.eventName, DEFAULTS.eventName); assert.equal(v.volume, 0);
+});
+
+test("staff are told when clearing the board cannot be saved", () => {
+  const fields = Object.fromEntries(["eventName", "rounds", "rushTime", "skill", "volume", "calm", "houseName", "houseScore", "initials"].map((n) => [n, { type: n === "calm" || n === "initials" ? "checkbox" : "text", value: "", checked: false }]));
+  const form = { elements: fields }, note = { textContent: "" }, reset = { textContent: "" };
+  const box = { open: false, querySelector: () => form, addEventListener: (event, fn) => { if (event === "close") box.close = fn; }, showModal() { box.open = true; } };
+  const elements = { staff: box, "staff-note": note, reset, "use-last": {}, full: {}, second: {}, csv: {} };
+  const previous = globalThis.document;
+  globalThis.document = { getElementById: (id) => elements[id] };
+  try {
+    const flow = { state: { settings: { ...DEFAULTS }, board: [{ name: "OLD", score: 10, time: DAY }] }, releaseAll() {}, home() {} };
+    const open = attachStaffPanel({ flow, storage: { setItem() { throw new Error("full"); } }, audio: { volume() {} }, link: { open: () => true }, onClose() {} });
+    open(); reset.onclick(); reset.onclick();
+    assert.deepEqual(flow.state.board, []);
+    assert.match(note.textContent, /not saving/i);
+  } finally { globalThis.document = previous; }
 });

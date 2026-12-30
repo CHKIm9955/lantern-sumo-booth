@@ -39,7 +39,7 @@ export function createFlow({ settings, board = [], seed = 1, now = () => Date.no
   function startMatch() {
     const people = f.joined.filter(Boolean).length;
     f.sim = newSim({ mode: people === 1 ? "rush" : "showdown", humans: [...f.joined] });
-    f.beatHouse = false; f.place = 0; carry = 0; go("match");
+    f.beatHouse = false; f.place = 0; f.held.fill(false); f.heldFor.fill(0); carry = 0; go("match");
   }
   const typing = () => f.settings.initials && f.sim.state.mode === "rush" && f.place > 0;
   function finish() {

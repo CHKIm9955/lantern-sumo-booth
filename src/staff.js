@@ -21,7 +21,7 @@ export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
   };
   byId("reset").onclick = () => {
     if (!armed) { armed = true; byId("reset").textContent = `Really clear ${f.board.length} scores?`; return; }
-    f.board = []; saveBoard(storage, f.board); disarm(); note.textContent = "The board is empty.";
+    f.board = []; const saved = saveBoard(storage, f.board); disarm(); note.textContent = saved ? "The board is empty." : "This browser is not saving. Cleared scores may return after reload.";
   };
   field("volume").oninput = () => audio.volume(+field("volume").value);
   box.addEventListener("close", () => {
