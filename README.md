@@ -3,7 +3,7 @@
 A one-button party game for event booths. Hold your button to charge, let go to dash, and bump the other paper lanterns into the pond.
 
 - **One button per person.** Works with a keyboard, arcade buttons, gamepads or a touch screen.
-- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats. From round two, each round of a group match has a twist.
+- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats. If nobody presses anything, a group match can run a few seconds over the minute. From round two, each round of a group match has a twist.
 - **A twist after round one.** WIND pushes everyone around, SMALL RING leaves less room to stand, and in HEAVY HIT bumps throw you further. The banner names the twist, the match seed picks it, and it is never the same twice in a row. In WIND, paper scraps and the lanterns' tassels show which way it blows, and the scraps slow down just before it changes between left and right. Solo rush never has twists, because its scores share one board. Staff can switch them off.
 - **A score to beat.** Staff can put a guest's or a pro's score on screen, and everyone tries to pass it. Every solo player gets a lantern name such as BRAVE KOI, so scores reach today's board with no typing.
 - **Shows how you aimed.** Pressing at the moment the spinning arrow meets a target is a timing skill. The result screen gives the share of dashes that were on target. It measures timing in this game, not aim in a shooter.
