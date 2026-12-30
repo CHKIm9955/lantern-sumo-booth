@@ -1,9 +1,22 @@
 // Keyboard, touch, arcade buttons and gamepads all end up as press(seat) and release(seat).
 import { SEATS } from "./seats.js";
 
+function touchSeat(x, y, width, height) {
+  return (x < width / 2 ? 0 : 1) + (y < height / 2 ? 0 : 2);
+}
+
 export function attachInput(canvas, { press, release, releaseAll, wake, staff, checkPress }) {
   const seatOf = (e) => SEATS.findIndex((s) => s.code === e.code);
   const open = () => document.querySelector("dialog[open]");
+  addEventListener("pointerdown", (e) => {
+    const panel = open();
+    if (!panel) return;
+    const { left, right, top, bottom } = panel.getBoundingClientRect();
+    if (e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom) return;
+    const i = touchSeat(e.clientX, e.clientY, innerWidth, innerHeight);
+    if (!checkPress?.(i)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   addEventListener("keydown", (e) => {
     if (e.code === "F2") { e.preventDefault(); staff(); return; }
     if (open()) {
@@ -30,7 +43,7 @@ export function attachInput(canvas, { press, release, releaseAll, wake, staff, c
     wake();
     // staff: hold the top middle of the screen for three seconds
     if (e.clientY < 60 && Math.abs(e.clientX - innerWidth / 2) < 90) { staffTimer = setTimeout(staff, 3000); return; }
-    const i = (e.clientX < innerWidth / 2 ? 0 : 1) + (e.clientY < innerHeight / 2 ? 0 : 2);
+    const i = touchSeat(e.clientX, e.clientY, innerWidth, innerHeight);
     fingers.set(e.pointerId, i); press(i);
   });
   const lift = (e) => {

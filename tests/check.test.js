@@ -30,7 +30,7 @@ test("check status is a snapshot, not a way to change the result", () => {
 
 test("the booth check names what still needs attention", () => {
   const check = createCheck();
-  assert.equal(check.hint(), "Press the missing buttons.");
+  assert.equal(check.hint(), "Press the missing buttons. On a touch screen, touch that corner beside this panel.");
   [0, 1, 2, 3].forEach((i) => check.pressButton(i));
   check.markSound(false); check.markSecond(false); check.markScores(false);
   assert.equal(check.hint(), 'Turn the volume up. Use "Open the board on a second screen". Scores are not being saved. Use "Save the board as CSV" before you close this page.');

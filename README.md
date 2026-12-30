@@ -30,7 +30,7 @@ There is nothing to install: the game has no dependencies. You need Python 3 for
 
 Seats differ by shape, corner and key as well as colour.
 
-**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Save today's report as HTML before clearing the board. Use “Check the booth” to test the buttons, sound, second screen and score saving. Closing the panel ends the current game and starts the demo.
+**Staff panel:** press F2, or hold the top middle of a touch screen for three seconds. Set the event name, rounds, time, bot skill, volume, a calm screen without shaking, and the score to beat. You can also let players type three initials, open the second screen, save the board as CSV, or clear it. Save today's report as HTML before clearing the board. Use “Check the booth” to test the buttons, sound, second screen and score saving; on a touch screen, touch the four corners beside the panel instead of pressing buttons. Closing the panel ends the current game and starts the demo.
 
 ## Scoring
 

@@ -11,7 +11,7 @@ input:not([type=checkbox], [type=range]) { font: inherit; padding: 9px 11px; bor
 input[type=range] { height: 40px; accent-color: #ffcc4a; }
 input[type=checkbox] { flex: none; width: 22px; height: 22px; accent-color: #ffcc4a; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
-.end { justify-content: flex-end; align-items: center; color: #b9b0a0; }
+.end { position: sticky; bottom: 0; z-index: 1; background: #14202e; justify-content: flex-end; align-items: center; color: #b9b0a0; }
 button { font: inherit; min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 1px solid #c9a35e; background: transparent; color: inherit; cursor: pointer; }
 button.main { background: #ffcf7a; color: #2a1a10; border-color: #ffcf7a; padding-inline: 32px; }
 :is(button, input):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

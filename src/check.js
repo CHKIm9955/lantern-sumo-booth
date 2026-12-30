@@ -14,7 +14,7 @@ export function createCheck() {
   const complete = () => checks.buttons.every(Boolean) && checks.sound === true && checks.second === true && checks.scores === true;
   const hint = () => {
     if (complete()) return "Booth ready.";
-    if (checks.buttons.some((pressed) => !pressed)) return "Press the missing buttons.";
+    if (checks.buttons.some((pressed) => !pressed)) return "Press the missing buttons. On a touch screen, touch that corner beside this panel.";
     const needs = [];
     if (checks.sound !== true) needs.push("Turn the volume up.");
     if (checks.second !== true) needs.push('Use "Open the board on a second screen".');
