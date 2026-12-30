@@ -3,17 +3,20 @@
 A one-button party game for event booths. Hold your button to charge, let go to dash, and bump the other paper lanterns into the pond.
 
 - **One button per person.** Works with a keyboard, arcade buttons, gamepads or a touch screen.
-- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats. Later rounds can have a twist.
+- **Under a minute.** Alone you get a 45-second rush. With 2 to 4 people you get three quick rounds, and bots fill the empty seats. From round two, each round of a group match has a twist.
+- **A twist after round one.** WIND pushes everyone around, SMALL RING leaves less room to stand, and in HEAVY HIT bumps throw you further. The banner names the twist, the match seed picks it, and it is never the same twice in a row. In WIND, paper scraps and the lanterns' tassels show which way it blows, and the scraps slow down just before it changes between left and right. Solo rush never has twists, because its scores share one board. Staff can switch them off.
 - **A score to beat.** Staff can put a guest's or a pro's score on screen, and everyone tries to pass it. Every solo player gets a lantern name such as BRAVE KOI, so scores reach today's board with no typing.
 - **Shows how you aimed.** Pressing at the moment the spinning arrow meets a target is a timing skill. The result screen gives the share of dashes that were on target. It measures timing in this game, not aim in a shooter.
 - **A board for a second monitor.** Press F2, choose "Open the board on a second screen", and drag the window over. It shows today's top ten, the sharpest aim and the score of whoever is playing. It needs no network.
+- **A check before the doors open.** "Check the booth" in the staff panel ticks off the four buttons, the sound, the second screen and score saving. A booth with only a touch screen can finish it too.
+- **A report at the end of the day.** One file with the solo games that scored, per hour, the busiest hour, the best and middle score, how many beat the score to beat, and the sharpest aim. It has no player names, and group matches are not in it.
 - **Runs itself.** Every screen moves on without help, a held-down button cannot freeze it, and it goes back to the demo when people walk away.
 
 ## Run it
 
 ```
 npm start            # then open http://localhost:8080
-npm test             # rules, scoring, fairness and the booth loop
+npm test             # 52 tests: rules, scoring, fairness, twists, staff tools and the booth loop
 npm run build        # one HTML file for a computer with no network, in dist/
 ```
 
@@ -49,7 +52,7 @@ If you hit a lantern and it knocks another one in, the points are yours. Ties go
 
 | File | Job |
 |---|---|
-| `src/sim.js` | Physics, bots, rounds and points. No screen, no clock: the same seed always plays the same match. |
+| `src/sim.js` | Physics, bots, rounds, twists, wind and points. No screen, no clock: the same seed always plays the same match. |
 | `src/flow.js` | The booth loop, from demo to lobby, match, results and board. |
 | `src/board.js`, `src/names.js`, `src/settings.js` | Today's board, lantern names and staff settings, kept in the browser. |
 | `src/scoreboard.js` | The second screen. |
@@ -57,9 +60,9 @@ If you hit a lantern and it knocks another one in, the points are yours. Ties go
 | `src/report.js` | Builds the report of saved solo games; save it before clearing the board. |
 | `src/render.js`, `src/fx.js`, `src/audio.js`, `src/input.js`, `src/staff.js` | What you see, hear and press. |
 
-The tests play hundreds of whole matches. One of them checks that no seat wins more than its share. It exists because an early version let the bottom two seats win almost twice as often.
+The tests play thousands of whole matches. Two of them check that no seat wins more than its share, with and without twists. The first exists because an early version let the bottom two seats win almost twice as often.
 
-Another came from playing it like a beginner. With simulated beginners, 86 to 99 percent of their falls were their own missed dashes, with nobody near them. After the brake at the rope it was about 5 percent, and a test now keeps it low.
+Another came from playing it like a beginner. With simulated beginners, 86 to 99 percent of their falls were their own missed dashes, with nobody near them. After the brake at the rope it was about 5 percent, and a test now keeps it low in solo rush. Twist rounds have limits of their own, and the measured numbers are in [the Junie log](docs/junie/log.md).
 
 ### A long day, sped up
 
@@ -72,7 +75,7 @@ Another came from playing it like a beginner. With simulated beginners, 86 to 99
 | Matches that began with anything left over from the last one | 0 |
 | Memory after hour 1 and hour 8 | 5.7 MB and 6.3 MB |
 
-This is a simulation. The game has not been left running for 8 real hours yet, or been tried at a real event.
+That run used the version before the booth check, the report, the touch check, the twists and the wind. It has not been repeated since. This is a simulation. The game has not been left running for 8 real hours yet, or been tried at a real event.
 
 Scores and names stay in the browser on the booth computer. The game sends nothing anywhere.
 
@@ -80,4 +83,4 @@ Scores and names stay in the browser on the booth computer. The game sends nothi
 
 Code: MIT, see [LICENSE](LICENSE). This started as a copy of my earlier party game, [Lantern Sumo](https://github.com/CHKIm9955/chroma-games), made in December 2026.
 
-Made with AI help: the code was written with Claude. The announcer and sound effects were made with ElevenLabs, and the music with Suno. The files in `audio/` come with the game, but are not covered by the MIT licence.
+Made with AI help: the code was written with Claude, except these parts: the booth check, the end-of-day report, the touch check, the twists and the wind drawing were written by JetBrains Junie (Junie Lite), while Claude directed and reviewed the work and made small fixes. [The log](docs/junie/log.md) says who did what. The announcer and sound effects were made with ElevenLabs, and the music with Suno. The files in `audio/` come with the game, but are not covered by the MIT licence.
