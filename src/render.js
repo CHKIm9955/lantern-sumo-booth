@@ -82,7 +82,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     const indexes = calm ? calmScraps : scraps.map((_, i) => i), slow = drawingWind.turningSoon ? 0.18 + 0.82 * Math.min(1, drawingWind.turnsIn / 0.5) : 1;
     scrapClock = now;
     for (const i of indexes) {
-      const p = scraps[i], speed = p.speed * drawingWind.strength / 0.2 * slow, dx = drawingWind.direction.x * 3 * speed * S * dt, dy = drawingWind.direction.y * 3 * speed * S * dt;
+      const p = scraps[i], speed = p.speed * drawingWind.strength / 0.2 * slow, dx = drawingWind.direction.x * 0.9 * speed * S * dt, dy = drawingWind.direction.y * 0.9 * speed * S * dt;
       p.x = ((p.x + dx / W) % 1 + 1) % 1; p.y = ((p.y + dy / H) % 1 + 1) % 1;
       const x = p.x * W, y = p.y * H, size = p.size * U, tail = 40 * U * speed;
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(drawingWind.direction.y, drawingWind.direction.x)); ctx.globalAlpha = 0.6 * fade;
