@@ -55,3 +55,24 @@ Junie wrote the tests before the fixes. Its first version of test 1 passed on th
 **Thrown away:** opening the second screen from the check.
 
 **Worth knowing:** on a booth that only has a touch screen, the four button rows cannot be ticked, because the panel covers the corners players tap.
+
+## Task 3: end-of-day report (30 December 2026)
+
+**Prompt:** task 3 from tasks.md, word for word, with the same last two sentences as task 1.
+
+**Tests:** 35 before, 39 after round 1, 40 after round 2. All passed each time.
+
+**Round 1.** Junie added the button, `src/report.js` and tests for an empty day, one game and a mixed day. It left player names out of the report on its own. The sums were right, but some of the words were not. Sent back with six points. The main ones:
+
+- It said "plays", but the board only holds solo games that scored a point. Group matches are never saved.
+- Hours with no games were left out of the table, so a gap in the day could not be seen.
+- "Beat the score to beat: 2" did not say which score, and that score can change during the day.
+- When two hours were equally busy, only the first was named.
+
+**Round 2.** Junie fixed all six, tests first, including the newlines it could not add in task 2.
+
+**Check:** Claude worked out every number a second way for 2,000 made-up days and found no difference, then saved a report from the real page and read it. A simulation of two booth hours with random visitors, run in Node on the finished code, played 118 matches without getting stuck. The one-file build was made and its script parses, but it was not played.
+
+**Kept:** everything after round 2. **Corrected by Claude:** nothing. **Thrown away:** the "plays" wording.
+
+**Worth knowing:** with the new buttons, the staff panel is taller than a 1280 x 720 screen, so "Done" can need a short scroll.
