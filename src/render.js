@@ -12,6 +12,12 @@ export function createRenderer(canvas, { fixed = null } = {}) {
   const ctx = canvas.getContext("2d");
   const touch = matchMedia("(pointer: coarse)").matches;
   let W = 0, H = 0, S = 1, CX = 0, CY = 0, U = 1, pond = null, clock = 0, lights = [];
+  const scraps = Array.from({ length: 22 }, (_, i) => {
+    const row = Math.floor(i / 6), col = i % 6;
+    return { x: (col + (row % 2 ? 0.25 : 0.75)) / 6, y: (row + 0.5) / 4, size: 12 + i % 5, speed: 0.75 + i % 4 * 0.12 };
+  });
+  const calmScraps = [0, 5, 8, 13, 16, 21];
+  let scrapClock = null, scrapWind = null, scrapFadeIn = 0, scrapFadeOut = null;
   const X = (x) => CX + x * S, Y = (y) => CY + y * S;
 
   function resize() {
@@ -62,6 +68,33 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     else { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r * 1.1, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r * 1.1, y); }
     ctx.closePath(); ctx.fill();
   }
+  function windScraps(wind, now, calm) {
+    if (wind) {
+      if (!scrapWind || scrapFadeOut !== null) { scrapFadeIn = now; scrapFadeOut = null; }
+      scrapWind = wind;
+    } else if (scrapWind && scrapFadeOut === null) scrapFadeOut = now;
+    const drawingWind = wind || scrapWind;
+    const fade = Math.min(1, Math.max(0, (now - scrapFadeIn) / 0.3)) * (scrapFadeOut === null ? 1 : Math.max(0, 1 - (now - scrapFadeOut) / 0.3));
+    if (!drawingWind || (!wind && fade <= 0)) {
+      scrapWind = null; scrapFadeOut = null; scrapClock = now; return;
+    }
+    const dt = scrapClock === null ? 0 : Math.min(0.05, Math.max(0, now - scrapClock));
+    const indexes = calm ? calmScraps : scraps.map((_, i) => i), slow = drawingWind.turningSoon ? 0.18 + 0.82 * Math.min(1, drawingWind.turnsIn / 0.5) : 1;
+    scrapClock = now;
+    for (const i of indexes) {
+      const p = scraps[i], speed = p.speed * drawingWind.strength / 0.2 * slow, dx = drawingWind.direction.x * 3 * speed * S * dt, dy = drawingWind.direction.y * 3 * speed * S * dt;
+      p.x = ((p.x + dx / W) % 1 + 1) % 1; p.y = ((p.y + dy / H) % 1 + 1) % 1;
+      const x = p.x * W, y = p.y * H, size = p.size * U, tail = 40 * U * speed;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(drawingWind.direction.y, drawingWind.direction.x)); ctx.globalAlpha = 0.6 * fade;
+      if (tail > 0) {
+        const gradient = ctx.createLinearGradient(-tail, 0, -size * 0.35, 0);
+        gradient.addColorStop(0, "rgba(255,241,210,0)"); gradient.addColorStop(1, "rgba(255,241,210,0.65)");
+        ctx.strokeStyle = gradient; ctx.lineWidth = 1.5 * U; ctx.beginPath(); ctx.moveTo(-tail, 0); ctx.lineTo(-size * 0.35, 0); ctx.stroke();
+      }
+      ctx.fillStyle = i % 2 ? "#fff1d2" : "#dcd0b6";
+      ctx.beginPath(); ctx.moveTo(-size * 0.5, -size * 0.32); ctx.lineTo(size * 0.36, -size * 0.5); ctx.lineTo(size * 0.5, size * 0.22); ctx.lineTo(-size * 0.25, size * 0.38); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
 
   function stringLights() {
     for (let s = 0; s < 2; s++) {
@@ -93,7 +126,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     }
   }
   /** One paper lantern with a face. `look` is where it is aiming. */
-  function lantern(i, x, y, r, { look = 0, charge = 0, charging = false, alpha = 1, flat = 1, gold = false } = {}) {
+  function lantern(i, x, y, r, { look = 0, charge = 0, charging = false, alpha = 1, flat = 1, gold = false, wind = null } = {}) {
     const P = SEATS[i], R = r * (2.3 + charge * 0.9);
     ctx.globalAlpha = alpha; ctx.drawImage(lights[gold ? 2 : i], x - R, y - R, R * 2, R * 2);
     ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(x + r * 0.18, y + r * 0.3, r, r * 0.9, 0, 0, TAU); ctx.fill();
@@ -103,6 +136,12 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     ctx.strokeStyle = "rgba(60,20,10,0.35)"; ctx.lineWidth = Math.max(1, r * 0.035);
     for (let k = 0; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(x, y, k * r * 0.36 + 0.5, r * flat, 0, 0, TAU); ctx.stroke(); }
     ctx.fillStyle = "#2a1c14"; ctx.fillRect(x - r * 0.45, y - r * flat - r * 0.12, r * 0.9, r * 0.22); ctx.fillRect(x - r * 0.45, y + r * flat - r * 0.1, r * 0.9, r * 0.22);
+    if (wind) {
+      const leanX = wind.direction.x * r * 0.76, leanY = wind.direction.y * r * 0.32;
+      ctx.save(); ctx.strokeStyle = P.dark; ctx.lineWidth = Math.max(3 * U, r * 0.1); ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(x, y + r * flat + r * 0.04); ctx.quadraticCurveTo(x + leanX * 0.45, y + r * flat + r * 0.56, x + leanX, y + r * flat + r * 1.04 + leanY); ctx.stroke();
+      ctx.fillStyle = P.col; ctx.beginPath(); ctx.ellipse(x + leanX, y + r * flat + r * 1.04 + leanY, r * 0.09, r * 0.24, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
     const ex = x + Math.cos(look) * r * 0.25, ey = y + Math.sin(look) * r * 0.2, blink = (clock + i * 0.8) % 3.2 < 0.12;
     ctx.fillStyle = ctx.strokeStyle = "#2a160e"; ctx.lineWidth = Math.max(1.6, r * 0.06);
     for (const sd of [-1, 1]) {
@@ -124,13 +163,14 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     ctx.fillStyle = lined ? "#fff" : P.col; ctx.strokeStyle = lined ? P.dark : "rgba(20,12,8,0.6)"; ctx.lineWidth = lined ? 3 : 1.5; ctx.beginPath();
     ctx.moveTo(x + ax * tip, y + ay * tip); ctx.lineTo(x + ax * r * 1.22 - ay * r * wide, y + ay * r * 1.22 + ax * r * wide); ctx.lineTo(x + ax * r * 1.22 + ay * r * wide, y + ay * r * 1.22 - ax * r * wide); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  function players(sim) {
+  function players(sim, calm = false) {
     const r = LANTERN_R * S;
+    const wind = calm ? null : sim.wind;
     for (const p of sim.players) {
       if (!p.alive) { if (p.fallT >= 0 && p.fallT < 0.7) { const k = p.fallT / 0.7; lantern(p.i, X(p.x), Y(p.y) + k * 8, r * (1 - k * 0.6), { look: p.ang, alpha: 1 - k, flat: 1 - k * 0.5, gold: p.gold }); } continue; }
       const x = X(p.x) + (p.charging ? Math.sin(clock * 90) * p.charge * 1.6 : 0), y = Y(p.y);
       if (p.safe > 0) { ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, TAU); ctx.stroke(); }
-      arrow(p, x, y, r, p.human && targetOf(sim.players, p) >= 0); lantern(p.i, x, y, r, { look: p.ang, charge: p.charge, charging: p.charging, gold: p.gold });
+      arrow(p, x, y, r, p.human && targetOf(sim.players, p) >= 0); lantern(p.i, x, y, r, { look: p.ang, charge: p.charge, charging: p.charging, gold: p.gold, wind });
       const w = (p.human ? 44 : 26) * U, ty = y - r * 1.62;
       box(x - w / 2, ty - 12 * U, w, 24 * U, 7 * U, p.human ? "rgba(255,248,230,0.95)" : "rgba(10,10,20,0.55)");
       mark(SEATS[p.i].shape, x - (p.human ? 10 * U : 0), ty, 6 * U, p.human ? SEATS[p.i].dark : SEATS[p.i].col);
@@ -199,7 +239,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
   }
   function attract(f, fx) {
     const showBoard = Math.floor(f.t / 9) % 2 === 1 && topOfDay(f.board, Date.now()).length > 0;
-    platform(f.sim.state.R); players(f.sim.state); effects(fx); shade(showBoard ? 0.62 : 0.42); stringLights();
+    platform(f.sim.state.R); windScraps(f.sim.state.wind, clock, fx.calm); players(f.sim.state, fx.calm); effects(fx); shade(showBoard ? 0.62 : 0.42); stringLights();
     title(H * 0.2, 108 * U);
     text(f.settings.eventName, W / 2, H * 0.2 + (W < H ? -76 : 118) * U, 24 * U, AMBER, { max: W * 0.6 });
     if (showBoard) boardTable(f, W / 2, H * 0.34, Math.min(W * 0.86, 460 * U), 6);
@@ -321,7 +361,7 @@ export function createRenderer(canvas, { fixed = null } = {}) {
       ctx.drawImage(pond, 0, 0, W, H);
       if (f.screen === "attract") attract(f, fx);
       else if (f.screen === "lobby") lobby(f);
-      else if (f.screen === "match") { platform(f.sim.state.R); players(f.sim.state); stringLights(); if (f.sim.state.mode === "rush") hudRush(f); else hudShowdown(f.sim.state); effects(fx); caption(fx); }
+      else if (f.screen === "match") { platform(f.sim.state.R); windScraps(f.sim.state.wind, now, fx.calm); players(f.sim.state, fx.calm); stringLights(); if (f.sim.state.mode === "rush") hudRush(f); else hudShowdown(f.sim.state); effects(fx); caption(fx); }
       else if (f.screen === "results") results(f, fx);
       else if (f.screen === "initials") initials(f);
       else if (f.screen === "scoreboard") scoreboard(f);

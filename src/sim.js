@@ -47,7 +47,7 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
   const schedule = matchTwists(mode, rounds, seed, twists);
   const hero = mode === "rush" ? Math.max(0, humans.indexOf(true)) : -1;
   const s = {
-    mode, hero, rounds, rushTime, t: 0, phase: "intro", phaseT: 0, round: 0, R: 1, roundStartR: 1, twist: null,
+    mode, hero, rounds, rushTime, t: 0, phase: "intro", phaseT: 0, round: 0, R: 1, roundStartR: 1, twist: null, wind: null,
     timeLeft: rushTime, combo: 0, comboT: 0, goldAt: 12, bestCombo: 0, warned: false, done: false, winner: -1, roundWinner: -1,
     players: [0, 1, 2, 3].map((i) => ({
       i, human: !!humans[i], x: 0, y: 0, vx: 0, vy: 0, ang: 0, spin: SPINS[i],
@@ -139,6 +139,15 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     emit("bump", { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, force: Math.min(1, -vn / 3) });
   }
   const fresh = (p, time) => p.hitBy >= 0 && s.t - p.hitAt < time;
+  function updateWind() {
+    if (s.phase !== "fight" || s.twist?.type !== "wind") { s.wind = null; return; }
+    const angle = s.twist.angle + s.phaseT * WIND_TURN;
+    const untilTurn = ((Math.PI / 2 - angle) % Math.PI + Math.PI) % Math.PI / WIND_TURN;
+    s.wind = {
+      direction: { x: Math.cos(angle), y: Math.sin(angle) }, strength: WIND_PUSH,
+      turnsIn: untilTurn, turningSoon: untilTurn <= 0.5,
+    };
+  }
 
   function splash(p) {
     p.alive = false; p.fallT = 0; p.charging = false; p.charge = 0; p.splashes++;
@@ -168,9 +177,8 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
       if (p.safe > 0) p.safe -= dt;
       if (fighting) {
         p.aliveTime += dt;
-        if (s.twist?.type === "wind") {
-          const angle = s.twist.angle + s.phaseT * WIND_TURN;
-          let wx = Math.cos(angle) * WIND_PUSH, wy = Math.sin(angle) * WIND_PUSH;
+        if (s.wind) {
+          let wx = s.wind.direction.x * s.wind.strength, wy = s.wind.direction.y * s.wind.strength;
           const d = Math.hypot(p.x, p.y);
           if (d > s.R - BRAKE_ZONE && !fresh(p, CREDIT_TIME)) {
             const nx = p.x / d, ny = p.y / d, out = wx * nx + wy * ny;
@@ -247,12 +255,14 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     for (const p of s.players) if (p.fallT >= 0) p.fallT += dt;
     if (s.done) return events;
     if (s.phase === "intro" && s.phaseT >= INTRO) { s.phase = "fight"; s.phaseT = 0; emit("fight"); }
+    updateWind();
     physics(dt, held);
     if (s.phase === "fight") { if (mode === "rush") rushStep(dt); else showdownStep(); }
     else if (s.phase === "end" && s.phaseT >= ROUND_END) {
       if (s.round < s.rounds) startRound();
       else { s.done = true; s.phase = "over"; s.winner = ranking(s.players)[0].i; emit("over", { winner: s.winner, points: s.players[s.winner].points }); }
     }
+    if (s.phase !== "fight") s.wind = null;
     return events;
   }
   return { state: s, step };

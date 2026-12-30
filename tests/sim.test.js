@@ -120,6 +120,35 @@ test("twists shrink the ring, turn the wind, and strengthen bumps", () => {
   assert.ok(collisionSpeed({ type: "heavyHit" }) > collisionSpeed(null));
 });
 
+test("wind state shows its direction, strength, and an approaching flip", () => {
+  const sim = createSim({ twists: false }); sim.step();
+  const s = sim.state;
+  s.phase = "fight"; s.phaseT = 0; s.twist = { type: "wind", angle: 0 };
+  const windAt = (angle) => {
+    s.twist.angle = angle - (s.phaseT + STEP) * Math.PI * 2 / 5;
+    sim.step();
+    return s.wind;
+  };
+
+  let wind = windAt(0);
+  assert.equal(wind.strength, 0.2);
+  assert.ok(wind.direction.x > 0);
+  assert.ok(Math.abs(Math.hypot(wind.direction.x, wind.direction.y) - 1) < 1e-12);
+  assert.equal(wind.turningSoon, false);
+
+  wind = windAt(Math.PI / 2 - 0.51 * Math.PI * 2 / 5);
+  assert.equal(wind.turningSoon, false);
+  wind = windAt(Math.PI / 2 - 0.49 * Math.PI * 2 / 5);
+  assert.equal(wind.turningSoon, true);
+  assert.ok(Math.abs(wind.turnsIn - 0.49) < 1e-10);
+  wind = windAt(Math.PI / 2 + 0.1);
+  assert.ok(wind.direction.x < 0);
+  assert.equal(wind.turningSoon, false);
+
+  s.phase = "intro"; sim.step();
+  assert.equal(s.wind, null);
+});
+
 test("random beginners rarely fall without a cause in every twist", () => {
   const falls = collectTwistFalls([true, true, true, true], (seed) => randomActions(seed));
   for (const type of TWIST_TYPES) assert.ok(falls[type].alone / falls[type].total < 0.4, `${type}: ${falls[type].alone} of ${falls[type].total} falls had nobody to blame`);
