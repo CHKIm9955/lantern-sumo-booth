@@ -136,4 +136,22 @@ The new tests allow at most 40% for the beginners and 20% for the player who das
 
 **Kept:** everything after round 2. **Corrected by Claude, in a separate commit:** unused sizes in the banner code. **Thrown away:** the round 1 wind and the first banner layout.
 
-**Worth knowing:** WIND still causes a few more unforced falls than the other rounds for a player who dashes at everything. Nothing on screen shows which way the wind blows.
+**Worth knowing:** WIND still causes a few more unforced falls than the other rounds for a player who dashes at everything. Nothing on screen shows which way the wind blows. Task 6 solved this.
+
+## Task 6: show the wind (30 December 2026)
+
+**Prompt:** task 6 from tasks.md, word for word, with the same last two sentences as task 1. The second paragraph of the task is Claude's: the wind goes round steadily, so "turns" had to be given a meaning. It is the moment the wind changes between blowing left and blowing right.
+
+**Tests:** 51 before, 52 after rounds 1 and 2. All passed each time.
+
+**Round 1.** Junie put the wind's direction, strength and time to the next change into the simulation state, and drew scraps and tassels. The state was right. The drawing was not: the scraps were two to four pixels long, mostly hidden behind the platform, and bunched up on one side. From a picture nobody could tell which way the wind blew. Sent back with six points.
+
+**Round 2.** The scraps are bigger, spread over the whole screen, drift over the platform and have a tail on the side the wind comes from. The tails shrink before the wind changes. The tassels are longer and lean.
+
+**Fixed by Claude, in a separate commit:** the scraps flew at about 700 pixels a second, which looked like a storm. Now it is about 210.
+
+**Check:** Claude played 2,000 matches on the code before and after, solo and group, with twists on and off. Every event and every sampled position was the same. In a browser at 1280 x 720, left, right and the slowing down can each be read from a single picture, and the calm setting shows fewer scraps and no lean.
+
+**Not true in Junie's report:** in round 2 it said it had stopped its web server. It was still running, as after round 1. Claude stopped both.
+
+**Kept:** everything after round 2, except the speed. **Thrown away:** the first drawing.
