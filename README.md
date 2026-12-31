@@ -12,13 +12,14 @@ A one-button party game for event booths. Hold your button to charge, let go to 
 - **A board for a second monitor.** Press F2, choose "Open the board on a second screen", and drag the window over. It shows today's top ten, the sharpest aim and the score of whoever is playing. It needs no network.
 - **A check before the doors open.** "Check the booth" in the staff panel ticks off the four buttons, the sound, the second screen and score saving. A booth with only a touch screen can finish it too.
 - **A report at the end of the day.** One file with the solo games that scored, per hour, the busiest hour, the best and middle score, how many beat the score to beat, and the sharpest aim. It has no player names, and group matches are not in it.
+- **Commentary by Grok, if you switch it on.** After each round and each solo rush, Grok writes one line about what just happened. It needs a small server of your own, see [server/](server/README.md). Without it, or without a network, the game plays the same and shows no line.
 - **Runs itself.** Every screen moves on without help, a held-down button cannot freeze it, and it goes back to the demo when people walk away.
 
 ## Run it
 
 ```
 npm start            # then open http://localhost:8080
-npm test             # 52 tests: rules, scoring, fairness, twists, staff tools and the booth loop
+npm test             # 60 tests: rules, scoring, fairness, twists, staff tools, commentary and the booth loop
 npm run build        # one HTML file for a computer with no network, in dist/
 ```
 
@@ -58,6 +59,7 @@ If you hit a lantern and it knocks another one in, the points are yours. Ties go
 | `src/flow.js` | The booth loop, from demo to lobby, match, results and board. |
 | `src/board.js`, `src/names.js`, `src/settings.js` | Today's board, lantern names and staff settings, kept in the browser. |
 | `src/scoreboard.js` | The second screen. |
+| `src/caster.js`, `server/` | Grok commentary: the facts of a round, the line that comes back, and the server that holds the API key. |
 | `src/check.js` | Rules for the staff booth check and its storage test. |
 | `src/report.js` | Builds the report of saved solo games; save it before clearing the board. |
 | `src/render.js`, `src/fx.js`, `src/audio.js`, `src/input.js`, `src/staff.js` | What you see, hear and press. |
@@ -79,7 +81,7 @@ Another came from playing it like a beginner. With simulated beginners, 86 to 99
 
 That run used the version before the booth check, the report, the touch check, the twists and the wind. It has not been repeated since. This is a simulation. The game has not been left running for 8 real hours yet, or been tried at a real event.
 
-Scores and names stay in the browser on the booth computer. The game sends nothing anywhere.
+Scores and names stay in the browser on the booth computer. The game sends nothing anywhere, with one exception: when Grok commentary is set up, it sends the colours and what happened in the round (who bumped whom, the twist, rounds won) to your server, which passes them to the Grok API. Names, scores and the event name are never sent, and staff can switch it off.
 
 ## Credits and licence
 

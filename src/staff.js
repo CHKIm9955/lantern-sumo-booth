@@ -4,10 +4,11 @@ import { saveBoard, toCsv } from "./board.js";
 import { reportHtml, summarizeDay } from "./report.js";
 import { checkStorage, createCheck } from "./check.js";
 import { SEATS } from "./seats.js";
+import { CASTER_URL } from "./caster.js";
 
 export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
   const f = flow.state, box = document.getElementById("staff"), form = box.querySelector("form"), note = document.getElementById("staff-note");
-  const field = (n) => form.elements[n], names = ["eventName", "rounds", "rushTime", "skill", "volume", "calm", "twists", "houseName", "houseScore", "initials"];
+  const field = (n) => form.elements[n], names = ["eventName", "rounds", "rushTime", "skill", "volume", "calm", "twists", "houseName", "houseScore", "initials", "caster"];
   const byId = (id) => document.getElementById(id);
   const checkPanel = byId("check-result"), checkHint = byId("check-hint");
   const checkRows = SEATS.map((_, i) => byId(`check-button-${i}`));
@@ -80,6 +81,7 @@ export function attachStaffPanel({ flow, storage, audio, link, onClose }) {
     const v = {}; names.forEach((n) => { v[n] = field(n).type === "checkbox" ? field(n).checked : field(n).value; });
     f.settings = cleanSettings(v); saveSettings(storage, f.settings); audio.volume(f.settings.volume); disarm(); flow.releaseAll(); onClose(); flow.home();
   });
+  byId("caster-row").hidden = !CASTER_URL;
   const open = () => {
     if (box.open) return;
     check = null; checkPanel.hidden = true; checkHint.textContent = "";

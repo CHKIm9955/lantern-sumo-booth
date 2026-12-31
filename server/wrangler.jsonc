@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "lantern-sumo-caster",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-30",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://chkim9955.github.io",
+    "GROK_API": "https://api.grok.com/v1",
+    "GROK_MODEL": "grok-4.3",
+    "GROK_EFFORT": "none",
+    "DAILY_LIMIT": "300"
+  },
+  "ratelimits": [{ "name": "PER_VISITOR", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } }],
+  "durable_objects": { "bindings": [{ "name": "DAY_BUDGET", "class_name": "DayBudget" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DayBudget"] }]
+}

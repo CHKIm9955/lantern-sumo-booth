@@ -7,6 +7,7 @@ import { attachStaffPanel } from "./staff.js";
 import { loadSettings } from "./settings.js";
 import { loadBoard, saveBoard } from "./board.js";
 import { SEATS } from "./seats.js";
+import { CASTER_URL, askServer, createCaster } from "./caster.js";
 import { createBoardLink, startScoreboard } from "./scoreboard.js";
 
 const params = new URLSearchParams(location.search);
@@ -27,11 +28,15 @@ function startGame() {
   const say = (name, important) => { if (STEPPED) log.push([clock, "vo", name, important ? 2 : 1]); audio.say(name, important); };
   const announce = (text) => { live.textContent = text; };
 
+  // a file opened from a USB stick has no address the server could trust, and tests must not spend money
+  const canAsk = CASTER_URL && location.protocol.startsWith("http") && (!STEPPED || params.has("caster"));
+  const caster = createCaster({ ask: (facts, signal) => askServer(CASTER_URL, facts, signal), enabled: () => Boolean(canAsk) && flow.state.settings.caster, state: () => flow.state, onLine: (line) => announce(flow.state.screen === "results" ? `${live.textContent} ${line}` : line) });
+
   const flow = createFlow({ settings: loadSettings(storage), board: loadBoard(storage), seed: +(params.get("seed") || Date.now() % 1e6), onEvent });
   const f = flow.state;
 
   function onEvent(e) {
-    fx.on(e);
+    fx.on(e); caster.on(e);
     switch (e.type) {
       case "screen":
         fx.clear();
@@ -84,11 +89,11 @@ function startGame() {
 
   function update(dt) {
     clock += dt;
-    flow.update(dt); fx.update(dt); link.update(dt, f);
+    flow.update(dt); fx.update(dt); link.update(dt, f); caster.update(dt);
     if (f.screen === "results" && f.t < 6 && (sinceFirework += dt) > 1.1) { sinceFirework = 0; fx.fireworks(f.sim.state.winner, 1); sfx("fireworks", 0.35); }
   }
   if (STEPPED) {
-    window.__booth = { flow, state: f, fx, log, step(dt = 1 / 30) { update(dt); view.draw(f, fx, clock); }, shot: (q = 0.88) => canvas.toDataURL("image/jpeg", q) };
+    window.__booth = { flow, state: f, fx, log, caster, step(dt = 1 / 30) { update(dt); view.draw(f, fx, clock, caster); }, shot: (q = 0.88) => canvas.toDataURL("image/jpeg", q) };
     view.draw(f, fx, 0);
   } else {
     let last = performance.now();
@@ -96,7 +101,7 @@ function startGame() {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
       poll();
       if (!document.querySelector("dialog[open]")) update(dt);
-      view.draw(f, fx, clock); requestAnimationFrame(frame);
+      view.draw(f, fx, clock, caster); requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
     document.addEventListener("visibilitychange", () => audio.pause(document.hidden));

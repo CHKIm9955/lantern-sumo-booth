@@ -241,9 +241,10 @@ export function createSim({ mode = "showdown", humans = [false, false, false, fa
     }
     const alive = s.players.filter((p) => p.alive);
     if (alive.length > 1) return;
+    const seconds = s.phaseT;
     s.phase = "end"; s.phaseT = 0; s.roundWinner = alive.length ? alive[0].i : -1;
     if (alive.length) { alive[0].points += POINTS.survive; alive[0].wins++; }
-    emit("roundEnd", { winner: s.roundWinner });
+    emit("roundEnd", { winner: s.roundWinner, seconds });
   }
 
   /** Advance by one fixed step. `held[i]` says whether seat i is holding its button. Returns what happened. */

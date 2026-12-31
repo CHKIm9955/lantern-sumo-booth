@@ -197,6 +197,21 @@ export function createRenderer(canvas, { fixed = null } = {}) {
     if (c.detail) outlined(c.detail, W / 2, H * 0.57, 25 * U, SAND, Math.max(0, a), W * 0.92);
   }
 
+  /** What Grok said about the last round. It wraps to the width it is given. */
+  function commentary(cast, cy, width) {
+    if (!cast?.line) return;
+    const size = 21 * U, tag = 74 * U, pad = 16 * U, lh = size * 1.25, rows = [""];
+    ctx.font = `700 ${size}px ${FONT}`;
+    const room = Math.min(width, 860 * U) - tag - pad * 2;
+    for (const word of cast.line.split(" ")) {
+      const next = `${rows[rows.length - 1]} ${word}`.trim();
+      if (rows[rows.length - 1] && ctx.measureText(next).width > room) rows.push(word); else rows[rows.length - 1] = next;
+    }
+    const tw = Math.max(...rows.map((r) => ctx.measureText(r).width)), w = tw + tag + pad * 2, h = rows.length * lh + 18 * U, x = W / 2 - w / 2, a = Math.min(1, cast.t / 0.25);
+    ctx.globalAlpha = a; box(x, cy - h / 2, w, h, 14 * U, "rgba(8,12,24,0.92)", "rgba(255,207,122,0.7)");
+    text("GROK", x + pad, cy + U, 17 * U, AMBER, { align: "left", weight: 900, alpha: a });
+    rows.forEach((r, k) => text(r, x + pad + tag, cy + (k - (rows.length - 1) / 2) * lh + U, size, CREAM, { align: "left", weight: 700, alpha: a, max: room }));
+  }
   function hudShowdown(sim) {
     sim.players.forEach((p, k) => {
       const P = SEATS[k], w = 208 * U, h = 74 * U, x = k % 2 ? W - w - 16 * U : 16 * U, y = k > 1 ? H - h - 16 * U : 78 * U, out = !p.alive && sim.phase !== "intro";
@@ -356,14 +371,14 @@ export function createRenderer(canvas, { fixed = null } = {}) {
 
   addEventListener("resize", () => { if (!fixed) resize(); }); resize();
   return {
-    draw(f, fx, now) {
+    draw(f, fx, now, cast = null) {
       clock = now; ctx.save();
       if (fx.shake > 0.3 && !fx.calm) ctx.translate(Math.sin(now * 91) * fx.shake * 0.5, Math.cos(now * 77) * fx.shake * 0.5);
       ctx.drawImage(pond, 0, 0, W, H);
       if (f.screen === "attract") attract(f, fx);
       else if (f.screen === "lobby") lobby(f);
-      else if (f.screen === "match") { platform(f.sim.state.R); windScraps(f.sim.state.wind, now, fx.calm); players(f.sim.state, fx.calm); stringLights(); if (f.sim.state.mode === "rush") hudRush(f); else hudShowdown(f.sim.state); effects(fx); caption(fx); }
-      else if (f.screen === "results") results(f, fx);
+      else if (f.screen === "match") { platform(f.sim.state.R); windScraps(f.sim.state.wind, now, fx.calm); players(f.sim.state, fx.calm); stringLights(); if (f.sim.state.mode === "rush") hudRush(f); else hudShowdown(f.sim.state); effects(fx); caption(fx); if (W < H) commentary(cast, H - 140 * U, W * 0.94); else commentary(cast, H - 66 * U, W - 480 * U); }
+      else if (f.screen === "results") { results(f, fx); commentary(cast, f.sim.state.mode === "rush" ? H - 30 * U : H * 0.19 + (W < H ? 116 : 98) * U, W * 0.94); }
       else if (f.screen === "initials") initials(f);
       else if (f.screen === "scoreboard") scoreboard(f);
       else board(f);
